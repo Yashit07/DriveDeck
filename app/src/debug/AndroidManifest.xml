@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug-only manifest flags so automated screenshot & simulation harness can inspect every screen -->
+    <application>
+        <activity
+            android:name=".ui.MusicActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.SportActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.EngineActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.DrawerActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.SetupWizardActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.DiagnosticsActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.CarEditorActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.QrUploadActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.GoodbyeActivity"
+            android:exported="true" />
+    </application>
+</manifest>

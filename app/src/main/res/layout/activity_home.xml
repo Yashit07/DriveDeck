@@ -1,0 +1,579 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_obsidian">
+
+    <!-- MAIN COCKPIT ROW -->
+    <LinearLayout
+        android:id="@+id/mainContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <!-- 1. SLIM LEFT ICON DOCK -->
+        <LinearLayout
+            android:id="@+id/leftDockRail"
+            android:layout_width="62dp"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="8dp">
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <LinearLayout
+                    android:id="@+id/dockContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- 2. CENTRE-LEFT HERO COLUMN (Clock, Car Title, Car Studio Picture, 3 Bottom Pills) -->
+        <LinearLayout
+            android:id="@+id/centerColumn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="14dp"
+            android:layout_weight="1.82"
+            android:orientation="vertical">
+
+            <!-- TOP BAR: Clock + Status Icons + Weather + SPORT Pill + Edit -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Clock + Date/Status -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvClock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:text="09:41"
+                        android:textColor="@color/text_primary"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAmPm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="6dp"
+                        android:text="AM"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/ivStatusWifi"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="6dp"
+                            android:contentDescription="Wi-Fi status"
+                            android:src="@drawable/ic_wifi" />
+
+                        <ImageView
+                            android:id="@+id/ivStatusBt"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="6dp"
+                            android:contentDescription="Bluetooth status"
+                            android:src="@drawable/ic_bt" />
+
+                        <ImageView
+                            android:id="@+id/ivStatusGps"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:contentDescription="GPS status"
+                            android:src="@drawable/ic_gps" />
+
+                        <TextView
+                            android:id="@+id/tvWeatherChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingHorizontal="9dp"
+                            android:text="Offline"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- SPORT Pill top -->
+                <TextView
+                    android:id="@+id/btnSportPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:gravity="center"
+                    android:letterSpacing="0.12"
+                    android:minWidth="86dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/sport_pill"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <!-- Headlight Indicator Chip (quick glance + tap toggles Manual or opens Headlights) -->
+                <ImageView
+                    android:id="@+id/btnHeadlightToggle"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="Headlights state"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_light" />
+
+                <!-- Edit Layout Pencil -->
+                <ImageView
+                    android:id="@+id/btnEditLayout"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:contentDescription="Edit home layout"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_edit" />
+            </LinearLayout>
+
+            <!-- CAR TITLE BLOCK ("W6" small line, "MAHINDRA XUV 300" title) -->
+            <LinearLayout
+                android:id="@+id/carTitleBlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvCarSmallLine"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:letterSpacing="0.28"
+                    android:maxLines="1"
+                    android:text="W6"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCarTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:text="MAHINDRA XUV 300"
+                    android:textColor="@color/text_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- HERO CAR STUDIO VIEW -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <com.yashit.drivedeck.ui.views.CarStudioView
+                    android:id="@+id/carStudioView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Your car studio view" />
+
+                <!-- Subtle First-Time Setup banner only if setup not done yet -->
+                <TextView
+                    android:id="@+id/btnFinishSetupChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="Setup Wizard →"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- BOTTOM 3 PILL TILES UNDER THE CAR -->
+            <LinearLayout
+                android:id="@+id/pillsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <!-- 3. RIGHT COLUMN: Live Map Card + Music Card -->
+        <LinearLayout
+            android:id="@+id/rightColumn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.08"
+            android:orientation="vertical">
+
+            <!-- LIVE MAP CARD -->
+            <FrameLayout
+                android:id="@+id/mapCard"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1.22"
+                android:clipToOutline="true"
+                android:padding="2dp">
+
+                <com.yashit.drivedeck.ui.views.OfflineMapGridView
+                    android:id="@+id/offlineMapGrid"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <org.osmdroid.views.MapView
+                    android:id="@+id/osmMapView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
+                <!-- Top-left Street Label Pill -->
+                <LinearLayout
+                    android:id="@+id/mapLabelPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp">
+
+                    <ImageView
+                        android:id="@+id/ivMapPin"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:layout_marginEnd="5dp"
+                        android:contentDescription="Location"
+                        android:src="@drawable/ic_gps" />
+
+                    <TextView
+                        android:id="@+id/tvMapStreet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxWidth="200dp"
+                        android:maxLines="1"
+                        android:text="Waiting for GPS"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Heading badge top-right -->
+                <TextView
+                    android:id="@+id/tvMapHeading"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="8dp"
+                    android:text="N"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <!-- Click-through overlay opening CarLetter -->
+                <TextView
+                    android:id="@+id/tvTapCarPlayOverlay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="10dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/tap_carplay_maps"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <!-- Transparent click capture layer so osmdroid touch never steals CarPlay tap -->
+                <View
+                    android:id="@+id/mapTapOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:contentDescription="Tap to open CarPlay Maps"
+                    android:focusable="true" />
+            </FrameLayout>
+
+            <!-- MUSIC CARD -->
+            <LinearLayout
+                android:id="@+id/musicCard"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="12dp"
+                android:layout_weight="0.98"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <!-- Top Row: Album Art + Track Info + Source Badge (tap opens MusicScreen) -->
+                <LinearLayout
+                    android:id="@+id/musicCardHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/albumArtFrame"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp">
+
+                        <ImageView
+                            android:id="@+id/ivAlbumArt"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Album artwork"
+                            android:padding="12dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_music" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvMusicSource"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:letterSpacing="0.08"
+                            android:maxLines="1"
+                            android:text="NO ACTIVE PLAYER"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTrackTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="No music playing"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTrackArtist"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Start CarLetter or Bluetooth audio"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Progress Bar + Time -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ProgressBar
+                        android:id="@+id/pbMusicProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="4dp"
+                        android:layout_weight="1"
+                        android:max="1000"
+                        android:progress="0" />
+
+                    <TextView
+                        android:id="@+id/tvMusicTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0:00"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <!-- Transport Controls Row (large 48dp driving touch targets) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/btnPrev"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="Previous track"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_prev" />
+
+                    <ImageView
+                        android:id="@+id/btnPlayPause"
+                        android:layout_width="54dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="14dp"
+                        android:contentDescription="Play or pause"
+                        android:padding="11dp"
+                        android:src="@drawable/ic_play" />
+
+                    <ImageView
+                        android:id="@+id/btnNext"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="Next track"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_next" />
+                </LinearLayout>
+
+                <!-- Volume Slider Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivVolIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="Volume"
+                        android:src="@drawable/ic_volume" />
+
+                    <SeekBar
+                        android:id="@+id/sbHomeVolume"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:max="15" />
+
+                    <TextView
+                        android:id="@+id/tvVolPct"
+                        android:layout_width="36dp"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="end"
+                        android:text="0%"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="10sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- CINEMATIC WELCOME / GOODBYE OVERLAY (tap to skip, never blocks reverse camera) -->
+    <FrameLayout
+        android:id="@+id/sequenceOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <com.yashit.drivedeck.ui.views.CarStudioView
+            android:id="@+id/seqCarView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="60dp"
+            android:layout_marginVertical="38dp" />
+
+        <com.yashit.drivedeck.ui.views.BadgeEmblemView
+            android:id="@+id/seqBadge"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
+            android:layout_gravity="center" />
+
+        <LinearLayout
+            android:id="@+id/seqTextGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="40dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSeqTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
+                android:text="Welcome back, Yashit"
+                android:textColor="#F5F7FA"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSeqSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Tap anywhere to skip"
+                android:textColor="#9AA6B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvSeqNotice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="24dp"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="6dp"
+            android:textColor="#FCD34D"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+</FrameLayout>

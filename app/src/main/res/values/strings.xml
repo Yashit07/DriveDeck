@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DriveDeck</string>
+    <string name="song_info_service_label">DriveDeck Song Info</string>
+    <string name="tap_carplay_maps">Tap to open CarPlay Maps</string>
+    <string name="sport_pill">SPORT</string>
+    <string name="track_warning">Track / closed-road use only — keep eyes on the road.</string>
+    <string name="studio_prompt_text">Studio automotive photography of a black compact SUV front three-quarter angle, facing right-front slightly toward camera, isolated on a pure seamless jet-black (#000000) background, subtle dark glossy studio floor reflection directly underneath the tires, crisp rim lighting sculpting the body lines, soft overhead softbox reflections on the hood and windshield, headlights softly off, ultra-sharp commercial showroom quality, no text, no logos, no watermarks, 16:9 landscape composition.</string>
+</resources>
