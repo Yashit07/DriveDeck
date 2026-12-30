@@ -5,14 +5,14 @@
     android:layout_height="match_parent"
     android:background="@color/bg_obsidian">
 
-    <!-- MAIN COCKPIT ROW (1280x720 pixel-proportioned to reference) -->
+    <!-- MAIN COCKPIT ROW (1280x720) -->
     <LinearLayout
         android:id="@+id/mainContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal">
 
-        <!-- 1. WIDE FROSTED LEFT DOCK RAIL (~110dp, edge-to-edge vertically) -->
+        <!-- 1. WIDE FROSTED LEFT DOCK RAIL (110dp, edge-to-edge vertically) -->
         <LinearLayout
             android:id="@+id/leftDockRail"
             android:layout_width="110dp"
@@ -22,7 +22,6 @@
             android:paddingTop="18dp"
             android:paddingBottom="18dp">
 
-            <!-- Clock & subtle Wi-Fi / BT status icons at top of rail -->
             <TextView
                 android:id="@+id/tvClock"
                 android:layout_width="wrap_content"
@@ -58,7 +57,6 @@
                     android:src="@drawable/ic_bt" />
             </LinearLayout>
 
-            <!-- 5 generous dock items distributed evenly vertically -->
             <LinearLayout
                 android:id="@+id/dockContainer"
                 android:layout_width="match_parent"
@@ -69,28 +67,27 @@
                 android:paddingHorizontal="8dp" />
         </LinearLayout>
 
-        <!-- Hairline divider between rail and centre -->
         <View
             android:id="@+id/railDivider"
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#1EFFFFFF" />
+            android:background="#1AFFFFFF" />
 
-        <!-- 2. CENTRE HERO COLUMN (Title, Large Car Studio, 3 Rounded Bottom Pills) -->
+        <!-- 2. CENTRE HERO COLUMN (Title, Full-Width Seamless Studio Car Photo, 3 Bottom Pills) -->
         <LinearLayout
             android:id="@+id/centerColumn"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
             android:paddingTop="24dp"
             android:paddingBottom="24dp">
 
             <!-- Clean white header — NO glow, NO SPORT pill, NO trial badge -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp">
 
                 <LinearLayout
                     android:id="@+id/carTitleBlock"
@@ -107,7 +104,7 @@
                         android:ellipsize="end"
                         android:letterSpacing="0.22"
                         android:maxLines="1"
-                        android:text="W6"
+                        android:text="W 6"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -140,7 +137,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <!-- HERO CAR VIEW — fills most of centre column cleanly -->
+            <!-- HERO CAR VIEW — edge-to-edge horizontally so pure-black->navy radial blend has ZERO seam -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -152,7 +149,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="Your car studio view" />
 
-                <!-- First-time Setup banner only if setup not completed -->
+                <!-- First-time Setup chip only if setup not completed -->
                 <TextView
                     android:id="@+id/btnFinishSetupChip"
                     android:layout_width="wrap_content"
@@ -175,7 +172,7 @@
                     android:layout_marginTop="40dp"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
-                    android:text="Updated to v1.2.0"
+                    android:text="Updated to v1.2.1"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -186,112 +183,32 @@
                 android:id="@+id/pillsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="72dp"
-                android:layout_marginHorizontal="10dp"
+                android:layout_marginHorizontal="28dp"
                 android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal" />
         </LinearLayout>
 
-        <!-- 3. RIGHT COLUMN: Stacked CarPlay & Android Auto + Map Card + Music Card -->
+        <!-- 3. RIGHT COLUMN: EXACTLY TWO LARGE EQUAL-HEIGHT CARDS (CarPlay + Android Auto) -->
         <LinearLayout
             android:id="@+id/rightColumn"
-            android:layout_width="352dp"
+            android:layout_width="368dp"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:paddingStart="2dp"
-            android:paddingTop="18dp"
-            android:paddingEnd="18dp"
+            android:paddingStart="6dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
-            <!-- TWO STACKED CLEAN PROJECTION BUTTONS (CarPlay + Android Auto) -->
+            <!-- UPPER LARGE CARD: CarPlay (map preview + floating pill + CarPlay logo/label bar) -->
             <LinearLayout
-                android:id="@+id/btnCarPlay"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
-
-                <ImageView
-                    android:id="@+id/ivCarPlayLogo"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="CarPlay"
-                    android:src="@drawable/ic_carplay" />
-
-                <TextView
-                    android:id="@+id/tvCarPlayLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="CarPlay"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvCarPlayTarget"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxWidth="120dp"
-                    android:maxLines="1"
-                    android:text="CarLetter"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnAndroidAuto"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
-
-                <ImageView
-                    android:id="@+id/ivAndroidAutoLogo"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="Android Auto"
-                    android:src="@drawable/ic_android_auto" />
-
-                <TextView
-                    android:id="@+id/tvAndroidAutoLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Android Auto"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvAndroidAutoTarget"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxWidth="120dp"
-                    android:maxLines="1"
-                    android:text="CarLetter"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-
-            <!-- MAP CARD (dark navy map + floating pill + attached footer bar, NO red border) -->
-            <LinearLayout
-                android:id="@+id/mapCard"
+                android:id="@+id/cardCarPlay"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="12dp"
-                android:layout_weight="1.28"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="CarPlay card"
+                android:focusable="true"
                 android:orientation="vertical">
 
                 <FrameLayout
@@ -311,17 +228,17 @@
                         android:layout_height="match_parent"
                         android:visibility="gone" />
 
-                    <!-- Top-left floating frosted pill ("Tap to open / CarPlay Maps") -->
+                    <!-- Floating frosted pill ("Tap to open / CarPlay Maps") -->
                     <LinearLayout
                         android:id="@+id/mapPromptPill"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="top|start"
-                        android:layout_margin="12dp"
+                        android:layout_margin="14dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="8dp">
+                        android:paddingHorizontal="13dp"
+                        android:paddingVertical="9dp">
 
                         <ImageView
                             android:id="@+id/ivMapCompass"
@@ -357,7 +274,6 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Subtle attribution label bottom-right -->
                     <TextView
                         android:id="@+id/tvMapAttribution"
                         android:layout_width="wrap_content"
@@ -370,182 +286,137 @@
                         android:textSize="8.5sp" />
                 </FrameLayout>
 
-                <!-- Attached footer bar under map ("ApplePlay · Navigation") -->
+                <!-- CarPlay label bar -->
                 <LinearLayout
-                    android:id="@+id/mapFooterBar"
+                    android:id="@+id/carPlayFooterBar"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="54dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="14dp">
+                    android:paddingHorizontal="16dp">
 
                     <ImageView
-                        android:id="@+id/ivMapFooterIcon"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:layout_marginEnd="8dp"
-                        android:contentDescription="Projection"
-                        android:src="@drawable/ic_home" />
+                        android:id="@+id/ivCarPlayFooterIcon"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="10dp"
+                        android:contentDescription="CarPlay"
+                        android:src="@drawable/ic_carplay" />
 
                     <TextView
-                        android:id="@+id/tvMapFooterTitle"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvCarPlayFooterTitle"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="ApplePlay"
+                        android:text="CarPlay"
                         android:textColor="#FFFFFF"
-                        android:textSize="13.5sp"
+                        android:textSize="15.5sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvMapFooterSub"
+                        android:id="@+id/tvCarPlayTarget"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
+                        android:maxWidth="120dp"
                         android:maxLines="1"
-                        android:text=" · Navigation"
+                        android:text="CarLetter"
                         android:textColor="#B4C0DE"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- MUSIC CARD (frosted deep navy, NO red border, red ONLY as tiny music accent) -->
+            <!-- LOWER LARGE CARD: Android Auto (matching size & dark frosted style, NO music card) -->
             <LinearLayout
-                android:id="@+id/musicCard"
+                android:id="@+id/cardAndroidAuto"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="12dp"
-                android:layout_weight="0.96"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginTop="16dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Android Auto card"
+                android:focusable="true"
+                android:orientation="vertical">
 
-                <!-- Top Row: Red rounded music icon badge + Track Title/Subtitle -->
-                <LinearLayout
-                    android:id="@+id/musicCardHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <FrameLayout
-                        android:id="@+id/albumArtFrame"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp">
-
-                        <ImageView
-                            android:id="@+id/ivAlbumArt"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:contentDescription="Album artwork"
-                            android:padding="12dp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/ic_music" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvTrackTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Nothing playing"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvTrackArtist"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Tap for the music screen"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Thin clean white progress bar -->
-                <ProgressBar
-                    android:id="@+id/pbMusicProgress"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="16dp"
-                    android:max="1000"
-                    android:progress="0" />
-
-                <!-- Transport Controls Row (clean minimalist icons, tiny red accent on play) -->
-                <LinearLayout
+                <FrameLayout
+                    android:id="@+id/androidAutoHero"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:layout_weight="1">
 
-                    <ImageView
-                        android:id="@+id/btnPrev"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="Previous track"
-                        android:padding="12dp"
-                        android:src="@drawable/ic_prev" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
 
-                    <ImageView
-                        android:id="@+id/btnPlayPause"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
-                        android:layout_marginHorizontal="22dp"
-                        android:contentDescription="Play or pause"
-                        android:padding="13dp"
-                        android:src="@drawable/ic_play" />
+                        <FrameLayout
+                            android:id="@+id/androidAutoIconHalo"
+                            android:layout_width="94dp"
+                            android:layout_height="94dp">
 
-                    <ImageView
-                        android:id="@+id/btnNext"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="Next track"
-                        android:padding="12dp"
-                        android:src="@drawable/ic_next" />
-                </LinearLayout>
+                            <ImageView
+                                android:id="@+id/ivAndroidAutoHeroLogo"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Android Auto"
+                                android:src="@drawable/ic_android_auto" />
+                        </FrameLayout>
 
-                <!-- Clean White Volume Slider Row -->
+                        <TextView
+                            android:id="@+id/tvAndroidAutoHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:text="Tap to open Android Auto"
+                            android:textColor="#B4C0DE"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <!-- Android Auto label bar (matches upper card seamlessly) -->
                 <LinearLayout
+                    android:id="@+id/androidAutoFooterBar"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="54dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp">
 
                     <ImageView
-                        android:id="@+id/ivVolIconLow"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="Volume low"
-                        android:src="@drawable/ic_volume" />
+                        android:id="@+id/ivAndroidAutoFooterIcon"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="10dp"
+                        android:contentDescription="Android Auto"
+                        android:src="@drawable/ic_android_auto" />
 
-                    <SeekBar
-                        android:id="@+id/sbHomeVolume"
+                    <TextView
+                        android:id="@+id/tvAndroidAutoFooterTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="4dp"
                         android:layout_weight="1"
-                        android:max="15" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Android Auto"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
 
-                    <ImageView
-                        android:id="@+id/ivVolIconHigh"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:contentDescription="Volume high"
-                        android:src="@drawable/ic_volume" />
+                    <TextView
+                        android:id="@+id/tvAndroidAutoTarget"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxWidth="120dp"
+                        android:maxLines="1"
+                        android:text="CarLetter"
+                        android:textColor="#B4C0DE"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -556,7 +427,7 @@
         android:id="@+id/sequenceOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#0B1020"
+        android:background="#05070D"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">

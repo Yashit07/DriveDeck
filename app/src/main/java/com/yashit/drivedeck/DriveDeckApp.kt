@@ -46,6 +46,7 @@ class DriveDeckApp : Application() {
         instance = this
 
         prefs = PrefsStore(this)
+        ensureBundledDefaultCarPhoto()
         signals = VehicleSignalMonitor(this, prefs)
         audio = AudioGreetingManager(this, prefs)
         media = MediaControllerHub(this)
@@ -75,6 +76,39 @@ class DriveDeckApp : Application() {
         updates.startPeriodicChecks()
         if (prefs.obdAutoReconnect && !prefs.obdLastAddress.isNullOrBlank()) {
             obd.autoConnectIfConfigured()
+        }
+    }
+
+    /**
+     * First-run import of the bundled XUV300 studio photo (`assets/default_xuv300.jpg`).
+     * Never overwrites a photo the user explicitly imported themselves.
+     */
+    private fun ensureBundledDefaultCarPhoto() {
+        try {
+            val mediaDir = File(filesDir, "media").apply { mkdirs() }
+            val dst = File(mediaDir, "default_xuv300.jpg")
+            if (!dst.exists() || dst.length() == 0L) {
+                assets.open("default_xuv300.jpg").use { input ->
+                    dst.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            val currentPath = prefs.customCarPhotoPath
+            val hasUserOwnPhoto = !currentPath.isNullOrBlank() &&
+                !currentPath.endsWith("default_xuv300.jpg") &&
+                File(currentPath).exists()
+
+            if (!prefs.bundledPhotoSeededV121 && !hasUserOwnPhoto) {
+                prefs.customCarPhotoPath = dst.absolutePath
+                prefs.useCustomCarPhoto = true
+                prefs.photoEditConfig = com.yashit.drivedeck.data.PhotoEditConfig()
+                prefs.bundledPhotoSeededV121 = true
+            } else if (currentPath.isNullOrBlank() && dst.exists()) {
+                prefs.customCarPhotoPath = dst.absolutePath
+                prefs.useCustomCarPhoto = true
+                prefs.bundledPhotoSeededV121 = true
+            }
+        } catch (_: Throwable) {
+            // Built-in studio illustration remains a safe fallback
         }
     }
 

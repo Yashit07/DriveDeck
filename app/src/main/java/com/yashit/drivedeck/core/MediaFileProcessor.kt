@@ -79,9 +79,14 @@ object MediaFileProcessor {
         return sample
     }
 
-    /** Renders brightness/contrast, background darkening/edge feather, and zoom/pan onto a canvas. */
-    fun buildEditedCarBitmap(source: Bitmap, cfg: PhotoEditConfig, outW: Int = 960, outH: Int = 540): Bitmap {
-        val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    /** Renders brightness/contrast, zoom/pan, and a seamless ~9% 4-edge alpha feather mask (aspect preserved). */
+    fun buildEditedCarBitmap(source: Bitmap, cfg: PhotoEditConfig, outW: Int = 1037, outH: Int = 575): Bitmap {
+        // Keep exact source aspect ratio so zero black bars pad the bitmap edges
+        val aspect = source.width.toFloat() / source.height.coerceAtLeast(1).toFloat()
+        val w = if (outW / aspect <= outH) outW else (outH * aspect).toInt().coerceAtLeast(1)
+        val h = if (outW / aspect <= outH) (outW / aspect).toInt().coerceAtLeast(1) else outH
+
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.TRANSPARENT)
 
@@ -100,40 +105,51 @@ object MediaFileProcessor {
             )
         )
 
-        val baseScale = minOf(outW.toFloat() / source.width, outH.toFloat() / source.height) * cfg.zoom.coerceIn(0.6f, 2.5f)
+        val baseScale = (w.toFloat() / source.width.toFloat()) * cfg.zoom.coerceIn(0.6f, 2.5f)
         val matrix = Matrix().apply {
             postTranslate(-source.width / 2f, -source.height / 2f)
             postScale(baseScale, baseScale)
-            postTranslate(outW / 2f + cfg.panX * outW, outH / 2f + cfg.panY * outH)
+            postTranslate(w / 2f + cfg.panX * w, h / 2f + cfg.panY * h)
         }
         canvas.drawBitmap(source, matrix, paint)
 
-        // Optional background darkening / deep-navy studio vignette
+        // Optional extra dark vignette
         if (cfg.bgDarken > 0.01f) {
             val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val alpha = (cfg.bgDarken.coerceIn(0f, 1f) * 215).toInt()
+            val alpha = (cfg.bgDarken.coerceIn(0f, 1f) * 210).toInt()
             vignettePaint.shader = RadialGradient(
-                outW / 2f, outH * 0.54f, maxOf(outW, outH) * 0.58f,
-                intArrayOf(Color.TRANSPARENT, Color.argb((alpha * 0.25f).toInt(), 11, 16, 32), Color.argb(alpha, 11, 16, 32)),
-                floatArrayOf(0.36f, 0.72f, 1f),
+                w / 2f, h * 0.52f, maxOf(w, h) * 0.58f,
+                intArrayOf(Color.TRANSPARENT, Color.argb((alpha * 0.25f).toInt(), 0, 0, 0), Color.argb(alpha, 0, 0, 0)),
+                floatArrayOf(0.42f, 0.74f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawRect(0f, 0f, outW.toFloat(), outH.toFloat(), vignettePaint)
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), vignettePaint)
         }
 
-        // Optional soft edge feather (simulates darkened/blurred seamless studio edges fast on API 30)
-        if (cfg.bgBlurEdge > 0.01f) {
-            val feather = Paint(Paint.ANTI_ALIAS_FLAG)
-            feather.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-            val edgeStart = (0.90f - cfg.bgBlurEdge.coerceIn(0f, 1f) * 0.35f).coerceIn(0.4f, 0.92f)
-            feather.shader = RadialGradient(
-                outW / 2f, outH * 0.54f, maxOf(outW, outH) * 0.55f,
-                intArrayOf(Color.WHITE, Color.WHITE, Color.TRANSPARENT),
-                floatArrayOf(0f, edgeStart, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(0f, 0f, outW.toFloat(), outH.toFloat(), feather)
+        // Seamless ~8-12% alpha feather mask on ALL FOUR edges (top, bottom, left, right)
+        // Guarantees zero hard rectangle edge against the navy cockpit background!
+        val edgePct = cfg.bgBlurEdge.coerceIn(0.08f, 0.22f)
+        val feather = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
+        val fw = w * edgePct
+        val fh = h * edgePct
+        // Left & Right horizontal fade
+        feather.shader = LinearGradient(
+            0f, 0f, w.toFloat(), 0f,
+            intArrayOf(Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT),
+            floatArrayOf(0f, fw / w, 1f - fw / w, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), feather)
+        // Top & Bottom vertical fade
+        feather.shader = LinearGradient(
+            0f, 0f, 0f, h.toFloat(),
+            intArrayOf(Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT),
+            floatArrayOf(0f, fh / h, 1f - fh / h, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), feather)
         return bmp
     }
 

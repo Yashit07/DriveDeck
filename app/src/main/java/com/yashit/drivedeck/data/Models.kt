@@ -134,13 +134,13 @@ data class PhotoEditConfig(
     val panY: Float = 0f,
     val brightness: Float = 0f, // -100..100
     val contrast: Float = 1.0f, // 0.5..1.8
-    val bgDarken: Float = 0.35f,// 0..1 edge/bg darkening vignette
-    val bgBlurEdge: Float = 0.25f, // 0..1 soft radial feather
-    val floorReflection: Float = 0.45f, // 0..1
-    val leftHeadlight: GlowPoint = GlowPoint(0.55f, 0.54f),
-    val rightHeadlight: GlowPoint = GlowPoint(0.79f, 0.51f),
-    val leftIndicator: GlowPoint = GlowPoint(0.50f, 0.57f),
-    val rightIndicator: GlowPoint = GlowPoint(0.83f, 0.53f)
+    val bgDarken: Float = 0.0f, // studio photo already pure black; radial navy blend handles seamlessly
+    val bgBlurEdge: Float = 0.10f, // ~10% soft alpha feather mask on all 4 edges
+    val floorReflection: Float = 0.0f, // photo already includes studio floor shadow
+    val leftHeadlight: GlowPoint = GlowPoint(0.166f, 0.445f),
+    val rightHeadlight: GlowPoint = GlowPoint(0.430f, 0.445f),
+    val leftIndicator: GlowPoint = GlowPoint(0.151f, 0.530f),
+    val rightIndicator: GlowPoint = GlowPoint(0.464f, 0.495f)
 )
 
 data class AccelBestRecord(

@@ -53,8 +53,12 @@ class PrefsStore(private val context: Context) {
         set(v) = sp.edit().putString("plate_text", v.trim().take(14)).apply()
 
     // Car artwork & photo
+    var bundledPhotoSeededV121: Boolean
+        get() = sp.getBoolean("bundled_photo_seeded_v121", false)
+        set(v) = sp.edit().putBoolean("bundled_photo_seeded_v121", v).apply()
+
     var useCustomCarPhoto: Boolean
-        get() = sp.getBoolean("use_custom_car_photo", false)
+        get() = sp.getBoolean("use_custom_car_photo", true)
         set(v) = sp.edit().putBoolean("use_custom_car_photo", v).apply()
 
     var customCarPhotoPath: String?
@@ -87,24 +91,24 @@ class PrefsStore(private val context: Context) {
                     panY = o.optDouble("panY", 0.0).toFloat(),
                     brightness = o.optDouble("brightness", 0.0).toFloat(),
                     contrast = o.optDouble("contrast", 1.0).toFloat(),
-                    bgDarken = o.optDouble("bgDarken", 0.35).toFloat(),
-                    bgBlurEdge = o.optDouble("bgBlurEdge", 0.25).toFloat(),
-                    floorReflection = o.optDouble("floorReflection", 0.45).toFloat(),
+                    bgDarken = o.optDouble("bgDarken", 0.0).toFloat(),
+                    bgBlurEdge = o.optDouble("bgBlurEdge", 0.10).toFloat(),
+                    floorReflection = o.optDouble("floorReflection", 0.0).toFloat(),
                     leftHeadlight = GlowPoint(
-                        o.optDouble("lhX", 0.55).toFloat(),
-                        o.optDouble("lhY", 0.54).toFloat()
+                        o.optDouble("lhX", 0.166).toFloat(),
+                        o.optDouble("lhY", 0.445).toFloat()
                     ),
                     rightHeadlight = GlowPoint(
-                        o.optDouble("rhX", 0.79).toFloat(),
-                        o.optDouble("rhY", 0.51).toFloat()
+                        o.optDouble("rhX", 0.430).toFloat(),
+                        o.optDouble("rhY", 0.445).toFloat()
                     ),
                     leftIndicator = GlowPoint(
-                        o.optDouble("liX", 0.50).toFloat(),
-                        o.optDouble("liY", 0.57).toFloat()
+                        o.optDouble("liX", 0.151).toFloat(),
+                        o.optDouble("liY", 0.530).toFloat()
                     ),
                     rightIndicator = GlowPoint(
-                        o.optDouble("riX", 0.83).toFloat(),
-                        o.optDouble("riY", 0.53).toFloat()
+                        o.optDouble("riX", 0.464).toFloat(),
+                        o.optDouble("riY", 0.495).toFloat()
                     )
                 )
             } catch (_: Exception) {

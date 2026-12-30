@@ -445,7 +445,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         addRow(
             "Music button",
-            "App launched by Music in the left dock",
+            "App launched by Music in the left dock (music controls live there)",
             app.apps.getFriendlyAppName(prefs.musicDockPackage, "BT Music"),
             valueColor
         ) {
@@ -467,32 +467,6 @@ class SettingsActivity : AppCompatActivity() {
                 extraOptions = listOf("Reset to unit Phone app" to R.drawable.ic_refresh),
                 onExtraPicked = { prefs.phoneBtPackage = PrefsStore.DEFAULT_BT_PKG; populateRows(); refreshDiagnosticsPanel() },
                 onAppPicked = { prefs.phoneBtPackage = it.packageName; populateRows(); refreshDiagnosticsPanel() }
-            )
-        }
-        addRow(
-            "Map card",
-            "App launched when you tap the map card on Home",
-            app.apps.getFriendlyAppName(prefs.mapCardPackage, "ApplePlay").let { if (it == "CarLetter") "ApplePlay" else it },
-            valueColor
-        ) {
-            UiHelpers.showAppPickerDialog(
-                this, theme, "Map card", "Choose which app opens when tapping the Home map.",
-                extraOptions = listOf("Reset to ApplePlay (CarLetter)" to R.drawable.ic_refresh),
-                onExtraPicked = { prefs.mapCardPackage = PrefsStore.DEFAULT_CARLETTER_PKG; populateRows(); refreshDiagnosticsPanel() },
-                onAppPicked = { prefs.mapCardPackage = it.packageName; populateRows(); refreshDiagnosticsPanel() }
-            )
-        }
-        addRow(
-            "Music card",
-            "App launched when tapping the Home music card",
-            if (prefs.musicCardPackage.isBlank()) "DriveDeck Music" else app.apps.getFriendlyAppName(prefs.musicCardPackage),
-            valueColor
-        ) {
-            UiHelpers.showAppPickerDialog(
-                this, theme, "Music card", "Default opens DriveDeck's visualizer Music screen.",
-                extraOptions = listOf("DriveDeck Music Screen (Default)" to R.drawable.ic_music),
-                onExtraPicked = { prefs.musicCardPackage = ""; populateRows() },
-                onAppPicked = { prefs.musicCardPackage = it.packageName; populateRows() }
             )
         }
 
@@ -529,26 +503,26 @@ class SettingsActivity : AppCompatActivity() {
         // 8. CARPLAY & ANDROID AUTO
         addSectionHeader("CARPLAY & ANDROID AUTO")
         addRow(
-            "CarPlay button",
-            "Top-right CarPlay launcher button (default CarLetter)",
+            "CarPlay card",
+            "Upper right-column map card on Home (default CarLetter)",
             app.apps.getFriendlyAppName(prefs.carPlayPackage, "CarLetter"),
             valueColor
         ) {
             UiHelpers.showAppPickerDialog(
-                this, theme, "CarPlay button", "Choose the app launched by CarPlay.",
+                this, theme, "CarPlay card", "Choose the app launched by the CarPlay card.",
                 extraOptions = listOf("Reset to CarLetter" to R.drawable.ic_refresh),
-                onExtraPicked = { prefs.carPlayPackage = PrefsStore.DEFAULT_CARLETTER_PKG; populateRows(); refreshDiagnosticsPanel() },
-                onAppPicked = { prefs.carPlayPackage = it.packageName; populateRows(); refreshDiagnosticsPanel() }
+                onExtraPicked = { prefs.carPlayPackage = PrefsStore.DEFAULT_CARLETTER_PKG; prefs.mapCardPackage = PrefsStore.DEFAULT_CARLETTER_PKG; populateRows(); refreshDiagnosticsPanel() },
+                onAppPicked = { prefs.carPlayPackage = it.packageName; prefs.mapCardPackage = it.packageName; populateRows(); refreshDiagnosticsPanel() }
             )
         }
         addRow(
-            "Android Auto button",
-            "Top-right Android Auto launcher button (default CarLetter)",
+            "Android Auto card",
+            "Lower right-column card on Home (default CarLetter)",
             app.apps.getFriendlyAppName(prefs.androidAutoPackage, "CarLetter"),
             valueColor
         ) {
             UiHelpers.showAppPickerDialog(
-                this, theme, "Android Auto button", "Choose the app launched by Android Auto.",
+                this, theme, "Android Auto card", "Choose the app launched by the Android Auto card.",
                 extraOptions = listOf("Reset to CarLetter" to R.drawable.ic_refresh),
                 onExtraPicked = { prefs.androidAutoPackage = PrefsStore.DEFAULT_CARLETTER_PKG; populateRows(); refreshDiagnosticsPanel() },
                 onAppPicked = { prefs.androidAutoPackage = it.packageName; populateRows(); refreshDiagnosticsPanel() }

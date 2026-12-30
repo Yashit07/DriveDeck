@@ -142,7 +142,7 @@ class CarStudioView @JvmOverloads constructor(
     private fun rebuildEditedPhoto() {
         val src = rawCustomBitmap ?: return
         editedCustomBitmap?.recycle()
-        editedCustomBitmap = MediaFileProcessor.buildEditedCarBitmap(src, editConfig, 960, 540)
+        editedCustomBitmap = MediaFileProcessor.buildEditedCarBitmap(src, editConfig, 1037, 575)
     }
 
     override fun performClick(): Boolean {
@@ -180,27 +180,46 @@ class CarStudioView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 4f || h <= 4f) return
 
-        // 1. Subtle deep-navy studio ambient halo (no red/purple wash!)
-        val haloColor = if (isNightSurface) Color.parseColor("#2B3B66") else Color.parseColor("#DCE6F5")
-        val studioGlowAlpha = if (isNightSurface) 95 else 55
-        paint.shader = RadialGradient(
-            w * 0.50f, h * 0.54f, maxOf(w, h) * 0.52f,
-            intArrayOf(
-                ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha),
-                ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha / 3),
-                Color.TRANSPARENT
-            ),
-            floatArrayOf(0f, 0.52f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
-
         val edited = if (useCustomPhoto) editedCustomBitmap else null
         if (edited != null) {
             activeContentRect.set(computePhotoRect(edited, w, h))
+            // 1. Pure-black centre -> deep-navy edge radial gradient sized to the photo so
+            //    the studio photo melts invisibly into the navy cockpit (zero rectangle edge!)
+            if (isNightSurface) {
+                val cx = activeContentRect.centerX()
+                val cy = activeContentRect.centerY()
+                val r = maxOf(activeContentRect.width() * 0.62f, activeContentRect.height() * 0.72f)
+                paint.shader = RadialGradient(
+                    cx, cy, r,
+                    intArrayOf(
+                        Color.argb(255, 0, 0, 0),
+                        Color.argb(235, 2, 4, 8),
+                        Color.argb(115, 7, 11, 22),
+                        Color.TRANSPARENT
+                    ),
+                    floatArrayOf(0f, 0.44f, 0.76f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h, paint)
+                paint.shader = null
+            }
             drawCustomPhotoCar(canvas, edited, activeContentRect, w, h)
         } else {
+            // Subtle deep-navy studio ambient halo for built-in vector car
+            val haloColor = if (isNightSurface) Color.parseColor("#2B3B66") else Color.parseColor("#DCE6F5")
+            val studioGlowAlpha = if (isNightSurface) 95 else 55
+            paint.shader = RadialGradient(
+                w * 0.50f, h * 0.54f, maxOf(w, h) * 0.52f,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha),
+                    ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha / 3),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
             activeContentRect.set(computeBuiltInRect(w, h))
             drawBuiltInCar(canvas, activeContentRect)
         }
@@ -220,11 +239,30 @@ class CarStudioView @JvmOverloads constructor(
         val riX = activeContentRect.left + riPt.x * activeContentRect.width()
         val riY = activeContentRect.top + riPt.y * activeContentRect.height()
 
-        // 3. Realistic soft headlight bloom + elliptical ground light pool (no cartoon beam cones!)
+        // 3. Realistic soft headlight bloom + elliptical ground light pool (zero cartoon beam cones!)
         if (headlightAlpha > 0.01f) {
-            drawGroundLightPool(canvas, activeContentRect, headlightAlpha)
-            drawHeadlightBloom(canvas, lhX, lhY, activeContentRect.width(), headlightAlpha, isNear = true)
-            drawHeadlightBloom(canvas, rhX, rhY, activeContentRect.width(), headlightAlpha, isNear = false)
+            val facesLeft = lhPt.x < 0.50f && rhPt.x < 0.62f
+            drawGroundLightPool(canvas, activeContentRect, headlightAlpha, facesLeft)
+            drawHeadlightBloom(canvas, lhX, lhY, activeContentRect.width(), headlightAlpha, isNear = !facesLeft)
+            drawHeadlightBloom(canvas, rhX, rhY, activeContentRect.width(), headlightAlpha, isNear = facesLeft)
+            // Subtle warm-red rear taillight glow on bundled left-facing XUV300 studio photo
+            if (edited != null && customPhotoPathLoaded?.endsWith("default_xuv300.jpg") == true) {
+                val tx = activeContentRect.left + 0.842f * activeContentRect.width()
+                val ty = activeContentRect.top + 0.350f * activeContentRect.height()
+                val tr = activeContentRect.width() * 0.042f
+                paint.shader = RadialGradient(
+                    tx, ty, tr,
+                    intArrayOf(
+                        Color.argb((headlightAlpha * 210).toInt(), 255, 52, 46),
+                        Color.argb((headlightAlpha * 80).toInt(), 220, 28, 28),
+                        Color.TRANSPARENT
+                    ),
+                    floatArrayOf(0f, 0.42f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(tx, ty, tr, paint)
+                paint.shader = null
+            }
         }
 
         // 4. Amber indicator glow overlays (Welcome / Goodbye / Demo toggle / passive signal)
@@ -631,16 +669,20 @@ class CarStudioView @JvmOverloads constructor(
 
     /**
      * Soft elliptical light pool thrown across the studio floor in front of the bumper.
-     * Kept strictly inside the view width so zero vertical clip seam ever appears.
+     * Flips smoothly left or right to match car orientation and stays strictly inside view bounds.
      */
-    private fun drawGroundLightPool(canvas: Canvas, bounds: RectF, intensity: Float) {
-        val rx = minOf(bounds.width() * 0.22f, (width - bounds.left - bounds.width() * 0.56f).coerceAtLeast(40f))
-        val poolCx = (bounds.left + bounds.width() * 0.78f).coerceAtMost(width - rx - 4f)
-        val poolCy = bounds.top + bounds.height() * 0.81f
-        val ry = bounds.height() * 0.13f
-        val alpha = (intensity * 92).toInt().coerceIn(0, 255)
+    private fun drawGroundLightPool(canvas: Canvas, bounds: RectF, intensity: Float, facesLeft: Boolean) {
+        val rx = bounds.width() * 0.24f
+        val poolCx = if (facesLeft) {
+            (bounds.left + bounds.width() * 0.23f).coerceAtLeast(rx + 6f)
+        } else {
+            (bounds.left + bounds.width() * 0.77f).coerceAtMost(width - rx - 6f)
+        }
+        val poolCy = bounds.top + bounds.height() * 0.78f
+        val ry = bounds.height() * 0.14f
+        val alpha = (intensity * 96).toInt().coerceIn(0, 255)
         canvas.save()
-        canvas.rotate(-5f, poolCx, poolCy)
+        canvas.rotate(if (facesLeft) 5f else -5f, poolCx, poolCy)
         paint.shader = RadialGradient(
             poolCx, poolCy, rx,
             intArrayOf(

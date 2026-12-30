@@ -1,10 +1,8 @@
 package com.yashit.drivedeck.ui
 
-import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
@@ -24,7 +22,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.yashit.drivedeck.DriveDeckApp
@@ -50,11 +47,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * DriveDeck v1.2.0 Home Cockpit — pixel-proportioned to the deep-navy reference layout:
- *  - Wide left dock rail (110dp) with clock + Wi-Fi/BT and 5 large buttons
- *  - Large centre car photo/illustration with exact photo-bounds headlight blooms + 3 bottom pills
- *  - Right column: stacked CarPlay + Android Auto buttons, dark-navy map card + footer, frosted music card
- *  - Long-press EVERY button, card, and pill to pick an installed launchable app (icon + name)
+ * DriveDeck v1.2.1 Home Cockpit:
+ *  - Left frosted dock rail (110dp): clock + Wi-Fi/BT + 5 large buttons (Music opens MusicActivity)
+ *  - Centre hero: clean white W 6 / MAHINDRA XUV 300 title, seamless black->navy feathered studio XUV300 photo, 3 pills
+ *  - Right column: EXACTLY two large equal-height cards — CarPlay (upper map preview) + Android Auto (lower dark card)
+ *  - No music card, no small top-right buttons, no "No song info permission" banner on Home.
  */
 class HomeActivity : AppCompatActivity() {
 
@@ -85,7 +82,7 @@ class HomeActivity : AppCompatActivity() {
             val osmBase = File(filesDir, "osmdroid").apply { mkdirs() }
             Configuration.getInstance().osmdroidBasePath = osmBase
             Configuration.getInstance().osmdroidTileCache = File(osmBase, "tiles").apply { mkdirs() }
-            Configuration.getInstance().userAgentValue = "DriveDeck/1.2 (Personal-HeadUnit)"
+            Configuration.getInstance().userAgentValue = "DriveDeck/1.2.1 (Personal-HeadUnit)"
         }
 
         binding = ActivityHomeBinding.inflate(layoutInflater)
@@ -148,8 +145,8 @@ class HomeActivity : AppCompatActivity() {
                 "picker" -> {
                     welcomeTriggeredThisSession = true
                     window.decorView.postDelayed({
-                        showTargetAppPicker("Navigation button", app.prefs.navPackage) { pkg ->
-                            app.prefs.navPackage = pkg
+                        showTargetAppPicker("CarPlay card", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
+                            app.prefs.carPlayPackage = pkg
                             refreshAssignedLabels()
                         }
                     }, 350L)
@@ -167,29 +164,6 @@ class HomeActivity : AppCompatActivity() {
                 "update_available" -> {
                     welcomeTriggeredThisSession = true
                     app.updates.simulateUpdateForDebug()
-                }
-                "update_dialog" -> {
-                    welcomeTriggeredThisSession = true
-                    app.updates.simulateUpdateForDebug()
-                    app.updates.state.value.availableRelease?.let { rel ->
-                        window.decorView.post {
-                            app.updates.showUpdateDialog(this, theme, rel)
-                        }
-                    }
-                }
-                "update_offline" -> {
-                    welcomeTriggeredThisSession = true
-                    app.updates.simulateOfflineForDebug()
-                    window.decorView.post {
-                        Toast.makeText(this, app.updates.state.value.lastError ?: "Offline", Toast.LENGTH_LONG).show()
-                    }
-                }
-                "update_malformed" -> {
-                    welcomeTriggeredThisSession = true
-                    val st = app.updates.processRawResponseForTest("{not valid json!!!")
-                    window.decorView.post {
-                        Toast.makeText(this, st.lastError ?: "Malformed JSON", Toast.LENGTH_LONG).show()
-                    }
                 }
                 "updated_banner" -> {
                     welcomeTriggeredThisSession = true
@@ -210,7 +184,6 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         UiHelpers.applyImmersiveMode(this)
         UiHelpers.applyWindowDim(this, app.prefs.screenDimLevel)
-        app.media.start()
         app.locationWeather.start()
         app.signals.refreshHeadlightState()
         applyThemeAndContent()
@@ -233,7 +206,6 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onPause() {
         clockHandler.removeCallbacks(clockTick)
-        app.media.stop()
         runCatching { binding.osmMapView.onPause() }
         super.onPause()
     }
@@ -245,7 +217,6 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun setupClicks() {
-        // Non-blocking update pill & post-update note
         binding.btnUpdatePill.setOnClickListener {
             val rel = app.updates.state.value.availableRelease ?: return@setOnClickListener
             UiHelpers.guardParkedAction(this, theme, "App Update") {
@@ -261,51 +232,21 @@ class HomeActivity : AppCompatActivity() {
                 startActivity(Intent(this, SetupWizardActivity::class.java))
             }
         }
-
-        // Car studio tap opens Car Studio / Photo / Glow-point editor (parked)
         binding.carStudioView.setOnClickListener {
             UiHelpers.guardParkedAction(this, theme, "Car Studio") {
                 startActivity(Intent(this, CarEditorActivity::class.java))
             }
         }
 
-        // Stacked CarPlay & Android Auto buttons (tap launches, long-press assigns app!)
-        binding.btnCarPlay.setOnClickListener {
+        // Upper large card: CarPlay (map preview + CarPlay logo/label bar)
+        binding.cardCarPlay.setOnClickListener {
             val err = app.apps.openCarPlay()
             if (err != null) showMissingAppDialog("CarPlay App Not Found", err)
         }
-        binding.btnCarPlay.setOnLongClickListener {
-            UiHelpers.guardParkedAction(this, theme, "Assign CarPlay Button") {
-                showTargetAppPicker("CarPlay button", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
+        binding.cardCarPlay.setOnLongClickListener {
+            UiHelpers.guardParkedAction(this, theme, "Assign CarPlay Card") {
+                showTargetAppPicker("CarPlay card", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
                     app.prefs.carPlayPackage = pkg
-                    refreshAssignedLabels()
-                }
-            }
-            true
-        }
-
-        binding.btnAndroidAuto.setOnClickListener {
-            val err = app.apps.openAndroidAuto()
-            if (err != null) showMissingAppDialog("Android Auto App Not Found", err)
-        }
-        binding.btnAndroidAuto.setOnLongClickListener {
-            UiHelpers.guardParkedAction(this, theme, "Assign Android Auto Button") {
-                showTargetAppPicker("Android Auto button", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
-                    app.prefs.androidAutoPackage = pkg
-                    refreshAssignedLabels()
-                }
-            }
-            true
-        }
-
-        // Map card (tap opens assigned map app, long-press assigns app!)
-        binding.mapCard.setOnClickListener {
-            val err = app.apps.openMapCard()
-            if (err != null) showMissingAppDialog("Map App Not Found", err)
-        }
-        binding.mapCard.setOnLongClickListener {
-            UiHelpers.guardParkedAction(this, theme, "Assign Map Card") {
-                showTargetAppPicker("Map card", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
                     app.prefs.mapCardPackage = pkg
                     refreshAssignedLabels()
                 }
@@ -313,54 +254,19 @@ class HomeActivity : AppCompatActivity() {
             true
         }
 
-        // Music card (tap opens DriveDeck music screen or assigned app; long-press assigns app!)
-        binding.musicCard.setOnClickListener { openMusicCardTarget() }
-        binding.musicCardHeader.setOnClickListener { openMusicCardTarget() }
-        val musicLongClick = View.OnLongClickListener {
-            UiHelpers.guardParkedAction(this, theme, "Assign Music Card") {
-                UiHelpers.showAppPickerDialog(
-                    activity = this,
-                    theme = theme,
-                    title = "Assign Music Card",
-                    subtitle = "Tap opens your choice; long-press again anytime to change.",
-                    extraOptions = listOf("DriveDeck Music Screen (Default)" to R.drawable.ic_music),
-                    onExtraPicked = {
-                        app.prefs.musicCardPackage = ""
-                        refreshAssignedLabels()
-                        Toast.makeText(this, "Music card set to DriveDeck Music", Toast.LENGTH_SHORT).show()
-                    },
-                    onAppPicked = { entry ->
-                        app.prefs.musicCardPackage = entry.packageName
-                        refreshAssignedLabels()
-                        Toast.makeText(this, "Music card → ${entry.label}", Toast.LENGTH_SHORT).show()
-                    }
-                )
+        // Lower large card: Android Auto (clean dark card matching upper card size/style)
+        binding.cardAndroidAuto.setOnClickListener {
+            val err = app.apps.openAndroidAuto()
+            if (err != null) showMissingAppDialog("Android Auto App Not Found", err)
+        }
+        binding.cardAndroidAuto.setOnLongClickListener {
+            UiHelpers.guardParkedAction(this, theme, "Assign Android Auto Card") {
+                showTargetAppPicker("Android Auto card", PrefsStore.DEFAULT_CARLETTER_PKG) { pkg ->
+                    app.prefs.androidAutoPackage = pkg
+                    refreshAssignedLabels()
+                }
             }
             true
-        }
-        binding.musicCard.setOnLongClickListener(musicLongClick)
-        binding.musicCardHeader.setOnLongClickListener(musicLongClick)
-
-        // Music transport & clean white volume SeekBar
-        binding.btnPrev.setOnClickListener { app.media.prev() }
-        binding.btnPlayPause.setOnClickListener { app.media.playPause() }
-        binding.btnNext.setOnClickListener { app.media.next() }
-        binding.sbHomeVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser) app.media.setMusicVolume(progress)
-            }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
-        })
-    }
-
-    private fun openMusicCardTarget() {
-        val assigned = app.prefs.musicCardPackage
-        if (assigned.isNotBlank()) {
-            val err = app.apps.launchApp(assigned)
-            if (err != null) showMissingAppDialog("Assigned Music App Not Found", err)
-        } else {
-            startActivity(Intent(this, MusicActivity::class.java))
         }
     }
 
@@ -374,29 +280,6 @@ class HomeActivity : AppCompatActivity() {
                 binding.carStudioView.leftBlinkerOn = sig.blinkerLeftOn
                 binding.carStudioView.rightBlinkerOn = sig.blinkerRightOn
                 applyThemeColorsOnly(newTheme)
-            }
-        }
-        lifecycleScope.launch {
-            app.media.state.collectLatest { m ->
-                val nothing = m.title.equals("No music playing", ignoreCase = true) || m.title.isBlank()
-                binding.tvTrackTitle.text = if (nothing) "Nothing playing" else m.title
-                binding.tvTrackArtist.text = if (nothing) "Tap for the music screen" else m.artist
-                if (m.albumArt != null) {
-                    binding.ivAlbumArt.setPadding(0, 0, 0, 0)
-                    binding.ivAlbumArt.setImageBitmap(m.albumArt)
-                    binding.ivAlbumArt.imageTintList = null
-                } else {
-                    val p = UiHelpers.dp(this@HomeActivity, 12)
-                    binding.ivAlbumArt.setPadding(p, p, p, p)
-                    binding.ivAlbumArt.setImageResource(R.drawable.ic_music)
-                    ThemeManager.styleIcon(binding.ivAlbumArt, Color.WHITE)
-                }
-                binding.btnPlayPause.setImageResource(if (m.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
-                if (m.durationMs > 0) {
-                    binding.pbMusicProgress.progress = ((m.positionMs * 1000L) / m.durationMs).toInt().coerceIn(0, 1000)
-                } else {
-                    binding.pbMusicProgress.progress = 0
-                }
             }
         }
         lifecycleScope.launch {
@@ -445,13 +328,11 @@ class HomeActivity : AppCompatActivity() {
         val sig = app.signals.state.value
         theme = ThemeManager.resolve(prefs, sig.headlightsOn)
 
-        // Title header (clean white, zero glow)
         val rawSmall = prefs.homeSmallLineOverride.ifBlank { prefs.carSmallLine }.uppercase()
         binding.tvCarSmallLine.text = if (rawSmall == "W6") "W 6" else rawSmall
         binding.tvCarTitle.text = prefs.homeTitleOverride.ifBlank { prefs.carName }.uppercase()
         binding.btnFinishSetupChip.visibility = if (prefs.setupCompleted) View.GONE else View.VISIBLE
 
-        // Hero car studio
         binding.carStudioView.bodyStyle = prefs.carBodyStyle
         binding.carStudioView.paintColor = prefs.carPaintColor
         binding.carStudioView.rimStyle = prefs.rimStyle
@@ -460,11 +341,6 @@ class HomeActivity : AppCompatActivity() {
         binding.carStudioView.editConfig = prefs.photoEditConfig
         binding.carStudioView.setCustomPhotoPath(prefs.customCarPhotoPath)
         binding.carStudioView.setHeadlightsOn(sig.headlightsOn, instant = true)
-
-        // Volume slider sync
-        val (curVol, maxVol) = app.media.getMusicVolume()
-        binding.sbHomeVolume.max = maxVol.coerceAtLeast(1)
-        binding.sbHomeVolume.progress = curVol
 
         applyThemeColorsOnly(theme)
         refreshAssignedLabels()
@@ -480,83 +356,63 @@ class HomeActivity : AppCompatActivity() {
     private fun refreshAssignedLabels() {
         val cpName = app.apps.getFriendlyAppName(app.prefs.carPlayPackage, "CarLetter")
         val aaName = app.apps.getFriendlyAppName(app.prefs.androidAutoPackage, "CarLetter")
-        val mapName = app.apps.getFriendlyAppName(app.prefs.mapCardPackage, "CarLetter")
         binding.tvCarPlayTarget.text = cpName
         binding.tvAndroidAutoTarget.text = aaName
-        binding.tvMapFooterTitle.text = if (mapName == "CarLetter") "ApplePlay" else mapName
-        binding.tvMapFooterSub.text = " · Navigation"
-        binding.tvMapPromptTitle.text = if (mapName == "CarLetter") "CarPlay Maps" else mapName
+        binding.tvMapPromptTitle.text = if (cpName == "CarLetter") "CarPlay Maps" else "$cpName Maps"
+        binding.tvAndroidAutoHint.text = "Tap to open ${if (aaName == "CarLetter") "Android Auto" else aaName}"
     }
 
     private fun applyThemeColorsOnly(t: ResolvedTheme) {
         val rCard = UiHelpers.dp(this, 24).toFloat()
-        val rBtn = UiHelpers.dp(this, 15).toFloat()
         val rPill = UiHelpers.dp(this, 18).toFloat()
 
-        // Smooth radial deep-navy background (no red/purple wash!)
-        val bgGrad = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(t.bg, t.bgCenterGlow, t.bg)
-        ).apply {
-            gradientType = GradientDrawable.RADIAL_GRADIENT
-            gradientRadius = UiHelpers.dp(this@HomeActivity, 620).toFloat()
-            setGradientCenter(0.45f, 0.52f)
-        }
-        binding.homeRoot.background = bgGrad
-
+        // Clean deep-navy screen background (CarStudioView handles pure-black->navy radial blend sized to photo!)
+        binding.homeRoot.setBackgroundColor(t.bg)
         binding.leftDockRail.setBackgroundColor(t.railBg)
         binding.railDivider.setBackgroundColor(if (t.isNight) Color.parseColor("#1AFFFFFF") else t.border)
 
-        // Clean frosted navy cards — NO red borders!
-        binding.btnCarPlay.background = ThemeManager.rippleButton(t.surface, t.accentGlow, t.border, 1, rBtn)
-        binding.btnAndroidAuto.background = ThemeManager.rippleButton(t.surface, t.accentGlow, t.border, 1, rBtn)
-        ThemeManager.styleIcon(binding.ivCarPlayLogo, t.textPrimary)
-        ThemeManager.styleIcon(binding.ivAndroidAutoLogo, t.textPrimary)
-        binding.tvCarPlayLabel.setTextColor(t.textPrimary)
-        binding.tvAndroidAutoLabel.setTextColor(t.textPrimary)
-        binding.tvCarPlayTarget.setTextColor(t.textSecondary)
-        binding.tvAndroidAutoTarget.setTextColor(t.textSecondary)
-
-        binding.mapCard.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
-        binding.mapCard.clipToOutline = true
-        binding.mapFooterBar.setBackgroundColor(t.mapFooterBg)
+        // Upper card: CarPlay (map preview + CarPlay logo/label footer bar)
+        binding.cardCarPlay.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
+        binding.cardCarPlay.clipToOutline = true
+        binding.carPlayFooterBar.setBackgroundColor(t.mapFooterBg)
         binding.mapPromptPill.background = ThemeManager.roundedCard(
             ColorUtils.setAlphaComponent(t.surfaceElevated, 215),
-            Color.parseColor("#2AFFFFFF"), 1, UiHelpers.dp(this, 18).toFloat()
+            Color.parseColor("#2AFFFFFF"), 1, rPill
         )
         ThemeManager.styleIcon(binding.ivMapCompass, Color.WHITE)
-        ThemeManager.styleIcon(binding.ivMapFooterIcon, Color.WHITE)
-        binding.tvMapFooterTitle.setTextColor(Color.WHITE)
-        binding.tvMapFooterSub.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
+        ThemeManager.styleIcon(binding.ivCarPlayFooterIcon, Color.WHITE)
+        binding.tvCarPlayFooterTitle.setTextColor(Color.WHITE)
+        binding.tvCarPlayTarget.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
 
-        binding.musicCard.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
-        // Red ONLY as tiny accent on music icon badge & play button!
-        binding.albumArtFrame.background = ThemeManager.roundedCard(
-            t.mediaRedAccent, Color.TRANSPARENT, 0, UiHelpers.dp(this, 14).toFloat()
+        // Lower card: Android Auto (matching size & dark frosted style)
+        binding.cardAndroidAuto.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
+        binding.cardAndroidAuto.clipToOutline = true
+        binding.androidAutoHero.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                if (t.isNight) Color.parseColor("#202B4A") else t.surfaceElevated,
+                if (t.isNight) Color.parseColor("#141B31") else t.surface
+            )
+        ).apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = UiHelpers.dp(this@HomeActivity, 220).toFloat()
+            setGradientCenter(0.5f, 0.44f)
+        }
+        binding.androidAutoIconHalo.background = ThemeManager.roundedCard(
+            if (t.isNight) Color.parseColor("#2AFFFFFF") else ColorUtils.setAlphaComponent(t.accent, 30),
+            if (t.isNight) Color.parseColor("#28FFFFFF") else t.border,
+            1, UiHelpers.dp(this, 47).toFloat()
         )
-        ThemeManager.styleIcon(binding.btnPrev, t.textPrimary)
-        ThemeManager.styleIcon(binding.btnNext, t.textPrimary)
-        ThemeManager.styleIcon(binding.btnPlayPause, Color.WHITE)
-        binding.btnPlayPause.background = ThemeManager.rippleButton(
-            t.mediaRedAccent, Color.WHITE, Color.TRANSPARENT, 0, UiHelpers.dp(this, 25).toFloat()
-        )
-
-        ThemeManager.styleIcon(binding.ivVolIconLow, t.textSecondary)
-        ThemeManager.styleIcon(binding.ivVolIconHigh, t.textPrimary)
-        // Clean white volume slider & progress bar (NO red sliders!)
-        ThemeManager.styleSeekBar(binding.sbHomeVolume, t, cleanWhite = true)
-        binding.pbMusicProgress.progressTintList = android.content.res.ColorStateList.valueOf(
-            if (t.isNight) Color.WHITE else t.accent
-        )
-        binding.pbMusicProgress.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
-            if (t.isNight) Color.parseColor("#3DFFFFFF") else t.border
-        )
+        ThemeManager.styleIcon(binding.ivAndroidAutoHeroLogo, t.textPrimary)
+        binding.tvAndroidAutoHint.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
+        binding.androidAutoFooterBar.setBackgroundColor(t.mapFooterBg)
+        ThemeManager.styleIcon(binding.ivAndroidAutoFooterIcon, Color.WHITE)
+        binding.tvAndroidAutoFooterTitle.setTextColor(Color.WHITE)
+        binding.tvAndroidAutoTarget.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
 
         binding.tvClock.setTextColor(t.textPrimary)
         binding.tvCarSmallLine.setTextColor(if (t.isNight) Color.parseColor("#CBD5E1") else t.textSecondary)
         binding.tvCarTitle.setTextColor(t.textPrimary)
-        binding.tvTrackTitle.setTextColor(t.textPrimary)
-        binding.tvTrackArtist.setTextColor(t.textSecondary)
 
         binding.btnUpdatePill.background = ThemeManager.rippleButton(
             t.accent, t.accentGlow, Color.TRANSPARENT, 0, rPill
@@ -890,7 +746,7 @@ class HomeActivity : AppCompatActivity() {
     private fun showEditDockSlotDialog(index: Int, current: DockSlot) {
         val extras = listOf(
             "Navigation (default CarLetter)" to R.drawable.ic_compass,
-            "Music (default BT Music)" to R.drawable.ic_music,
+            "Music (DriveDeck Music / BT Music)" to R.drawable.ic_music,
             "Phone / Bluetooth" to R.drawable.ic_phone,
             "App Drawer" to R.drawable.ic_apps,
             "Settings" to R.drawable.ic_settings,
