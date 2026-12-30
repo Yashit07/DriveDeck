@@ -14,14 +14,14 @@ if (keystorePropsFile.exists()) {
 android {
     namespace = "com.yashit.drivedeck"
     compileSdk = 30
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = "30.0.3"
 
     defaultConfig {
         applicationId = "com.yashit.drivedeck"
         minSdk = 23
         targetSdk = 30
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -49,6 +49,10 @@ android {
                 keyAlias = alias
                 keyPassword = keyPwd
             }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = false
+            enableV4Signing = false
         }
     }
 
@@ -62,6 +66,7 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
+            vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -73,13 +78,18 @@ android {
         }
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = "1.8"
     }
 
     lint {

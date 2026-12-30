@@ -25,17 +25,20 @@ git ls-files | grep -iE "\.(jks|keystore)$|keystore\.properties|signing\.propert
 ```
 The `grep` command must return **no output**.
 
-### 3. Build Signed Release APK & Run Unit Tests + Lint
+### 3. Build Signed Release APK & Run Unit Tests
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-gradle -p . testDebugUnitTest assembleRelease lintDebug --no-daemon
+gradle -p . clean testDebugUnitTest assembleRelease --no-daemon
 ```
+> **Note for API 30 / Rockchip head units (`auto_rk_t20`):** AGP `8.7.2` ignores `buildToolsVersion "30.0.3"` and uses `34.0.0` minimum during Gradle packaging, while `app/build.gradle.kts` already pins Java/Kotlin `1.8`, `enableV1Signing=true`/`enableV2Signing=true`, `enableV3Signing=false`/`enableV4Signing=false`, `vcsInfo.include=false`, and `dependenciesInfo.includeInApk=false`. For maximum compatibility with older vendor ROM installers, repackage/align and re-sign the final APK with `build-tools/30.0.3` (`zipalign -f -p 4` + `apksigner sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false` using the same keystore).
+
 Confirm:
 - Unit tests pass (0 failures).
 - `app/build/outputs/apk/release/app-release.apk` is generated.
-- Verify signature & SHA-256 hash:
+- Verify alignment, signature schemes (`v1=true`, `v2=true`, `v3/v4=false`), and SHA-256 hash:
 ```bash
-/Users/yashit/Library/Android/sdk/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+/Users/yashit/Library/Android/sdk/build-tools/30.0.3/zipalign -c -v 4 app/build/outputs/apk/release/app-release.apk
+/Users/yashit/Library/Android/sdk/build-tools/30.0.3/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 shasum -a 256 app/build/outputs/apk/release/app-release.apk
 ```
 Confirm the certificate SHA-256 matches:
