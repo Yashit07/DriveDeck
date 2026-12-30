@@ -193,8 +193,8 @@ class CarStudioView @JvmOverloads constructor(
                     cx, cy, r,
                     intArrayOf(
                         Color.argb(255, 0, 0, 0),
-                        Color.argb(235, 2, 4, 8),
-                        Color.argb(115, 7, 11, 22),
+                        Color.argb(232, 3, 4, 7),
+                        Color.argb(120, 11, 15, 24),
                         Color.TRANSPARENT
                     ),
                     floatArrayOf(0f, 0.44f, 0.76f, 1f),
@@ -295,7 +295,7 @@ class CarStudioView @JvmOverloads constructor(
             canvas.restore()
             paint.shader = LinearGradient(
                 0f, reflY, 0f, h,
-                intArrayOf(Color.TRANSPARENT, if (isNightSurface) Color.parseColor("#0B1020") else Color.parseColor("#EDF2F9")),
+                intArrayOf(Color.TRANSPARENT, if (isNightSurface) Color.parseColor("#0B0F18") else Color.parseColor("#ECEFF4")),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawRect(0f, reflY, w, h, paint)

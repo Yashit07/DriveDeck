@@ -22,7 +22,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.yashit.drivedeck.DriveDeckApp
 import com.yashit.drivedeck.R
@@ -37,21 +36,15 @@ import com.yashit.drivedeck.data.PrefsStore
 import com.yashit.drivedeck.databinding.ActivityHomeBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * DriveDeck v1.2.1 Home Cockpit:
- *  - Left frosted dock rail (110dp): clock + Wi-Fi/BT + 5 large buttons (Music opens MusicActivity)
- *  - Centre hero: clean white W 6 / MAHINDRA XUV 300 title, seamless black->navy feathered studio XUV300 photo, 3 pills
- *  - Right column: EXACTLY two large equal-height cards — CarPlay (upper map preview) + Android Auto (lower dark card)
- *  - No music card, no small top-right buttons, no "No song info permission" banner on Home.
+ * DriveDeck v1.2.2 Home Cockpit — muted desaturated slate-navy palette matching IPS reference:
+ *  - Left dock rail (110dp, #1A2233, soft rounded right edge): clock + Wi-Fi/BT + 5 large buttons
+ *  - Centre hero: clean white W 6 / MAHINDRA XUV 300, seamless black->slate XUV300 photo, 3 muted slate pills
+ *  - Right column: EXACTLY two equal-height cards — CarPlay + Android Auto (NO map, NO music card)
  */
 class HomeActivity : AppCompatActivity() {
 
@@ -62,9 +55,6 @@ class HomeActivity : AppCompatActivity() {
 
     private val clockHandler = Handler(Looper.getMainLooper())
     private var welcomeTriggeredThisSession = false
-    private var mapConfigured = false
-    private var lastMapLat = Double.NaN
-    private var lastMapLon = Double.NaN
 
     private val clockTick = object : Runnable {
         override fun run() {
@@ -78,13 +68,6 @@ class HomeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = DriveDeckApp.instance
-        runCatching {
-            val osmBase = File(filesDir, "osmdroid").apply { mkdirs() }
-            Configuration.getInstance().osmdroidBasePath = osmBase
-            Configuration.getInstance().osmdroidTileCache = File(osmBase, "tiles").apply { mkdirs() }
-            Configuration.getInstance().userAgentValue = "DriveDeck/1.2.1 (Personal-HeadUnit)"
-        }
-
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -153,7 +136,6 @@ class HomeActivity : AppCompatActivity() {
                 }
                 "offline" -> {
                     welcomeTriggeredThisSession = true
-                    app.prefs.onlineMapTilesEnabled = false
                     app.prefs.onlineWeatherEnabled = false
                     applyThemeAndContent()
                 }
@@ -172,7 +154,6 @@ class HomeActivity : AppCompatActivity() {
                 "clear_sim" -> {
                     welcomeTriggeredThisSession = true
                     app.signals.setSimulatedHeadlight(null)
-                    app.prefs.onlineMapTilesEnabled = true
                     app.prefs.onlineWeatherEnabled = true
                     applyThemeAndContent()
                 }
@@ -201,12 +182,10 @@ class HomeActivity : AppCompatActivity() {
                 )
             }
         }
-        runCatching { binding.osmMapView.onResume() }
     }
 
     override fun onPause() {
         clockHandler.removeCallbacks(clockTick)
-        runCatching { binding.osmMapView.onPause() }
         super.onPause()
     }
 
@@ -238,7 +217,7 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // Upper large card: CarPlay (map preview + CarPlay logo/label bar)
+        // Upper card: CarPlay (NO map)
         binding.cardCarPlay.setOnClickListener {
             val err = app.apps.openCarPlay()
             if (err != null) showMissingAppDialog("CarPlay App Not Found", err)
@@ -254,7 +233,7 @@ class HomeActivity : AppCompatActivity() {
             true
         }
 
-        // Lower large card: Android Auto (clean dark card matching upper card size/style)
+        // Lower card: Android Auto (identical size & muted slate style)
         binding.cardAndroidAuto.setOnClickListener {
             val err = app.apps.openAndroidAuto()
             if (err != null) showMissingAppDialog("Android Auto App Not Found", err)
@@ -283,17 +262,10 @@ class HomeActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
-            app.locationWeather.geo.collectLatest { geo ->
-                binding.offlineMapGrid.headingDeg = geo.bearingDeg
-                binding.offlineMapGrid.hasGpsFix = geo.hasFix
-                updateMapCardTileState(geo.hasFix, geo.lat, geo.lon)
-                updatePillsValues()
-            }
+            app.locationWeather.geo.collectLatest { updatePillsValues() }
         }
         lifecycleScope.launch {
-            app.locationWeather.weather.collectLatest {
-                updatePillsValues()
-            }
+            app.locationWeather.weather.collectLatest { updatePillsValues() }
         }
         lifecycleScope.launch {
             app.obd.snapshot.collectLatest {
@@ -348,9 +320,6 @@ class HomeActivity : AppCompatActivity() {
         rebuildBottomPills()
         updateClockAndStatus()
         updatePillsValues()
-
-        val geo = app.locationWeather.geo.value
-        updateMapCardTileState(geo.hasFix, geo.lat, geo.lon)
     }
 
     private fun refreshAssignedLabels() {
@@ -358,66 +327,87 @@ class HomeActivity : AppCompatActivity() {
         val aaName = app.apps.getFriendlyAppName(app.prefs.androidAutoPackage, "CarLetter")
         binding.tvCarPlayTarget.text = cpName
         binding.tvAndroidAutoTarget.text = aaName
-        binding.tvMapPromptTitle.text = if (cpName == "CarLetter") "CarPlay Maps" else "$cpName Maps"
+        binding.tvCarPlayHint.text = "Tap to open ${if (cpName == "CarLetter") "CarPlay" else cpName}"
         binding.tvAndroidAutoHint.text = "Tap to open ${if (aaName == "CarLetter") "Android Auto" else aaName}"
     }
 
     private fun applyThemeColorsOnly(t: ResolvedTheme) {
         val rCard = UiHelpers.dp(this, 24).toFloat()
+        val rRail = UiHelpers.dp(this, 24).toFloat()
         val rPill = UiHelpers.dp(this, 18).toFloat()
 
-        // Clean deep-navy screen background (CarStudioView handles pure-black->navy radial blend sized to photo!)
-        binding.homeRoot.setBackgroundColor(t.bg)
-        binding.leftDockRail.setBackgroundColor(t.railBg)
-        binding.railDivider.setBackgroundColor(if (t.isNight) Color.parseColor("#1AFFFFFF") else t.border)
-
-        // Upper card: CarPlay (map preview + CarPlay logo/label footer bar)
-        binding.cardCarPlay.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
-        binding.cardCarPlay.clipToOutline = true
-        binding.carPlayFooterBar.setBackgroundColor(t.mapFooterBg)
-        binding.mapPromptPill.background = ThemeManager.roundedCard(
-            ColorUtils.setAlphaComponent(t.surfaceElevated, 215),
-            Color.parseColor("#2AFFFFFF"), 1, rPill
-        )
-        ThemeManager.styleIcon(binding.ivMapCompass, Color.WHITE)
-        ThemeManager.styleIcon(binding.ivCarPlayFooterIcon, Color.WHITE)
-        binding.tvCarPlayFooterTitle.setTextColor(Color.WHITE)
-        binding.tvCarPlayTarget.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
-
-        // Lower card: Android Auto (matching size & dark frosted style)
-        binding.cardAndroidAuto.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
-        binding.cardAndroidAuto.clipToOutline = true
-        binding.androidAutoHero.background = GradientDrawable(
+        // Muted desaturated slate-navy background (#101623 centre -> #0B0F18 edges, zero electric blue!)
+        val bgGrad = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(
-                if (t.isNight) Color.parseColor("#202B4A") else t.surfaceElevated,
-                if (t.isNight) Color.parseColor("#141B31") else t.surface
-            )
+            intArrayOf(t.bgCenterGlow, t.bg)
         ).apply {
             gradientType = GradientDrawable.RADIAL_GRADIENT
-            gradientRadius = UiHelpers.dp(this@HomeActivity, 220).toFloat()
-            setGradientCenter(0.5f, 0.44f)
+            gradientRadius = UiHelpers.dp(this@HomeActivity, 680).toFloat()
+            setGradientCenter(0.46f, 0.50f)
         }
-        binding.androidAutoIconHalo.background = ThemeManager.roundedCard(
-            if (t.isNight) Color.parseColor("#2AFFFFFF") else ColorUtils.setAlphaComponent(t.accent, 30),
-            if (t.isNight) Color.parseColor("#28FFFFFF") else t.border,
-            1, UiHelpers.dp(this, 47).toFloat()
+        binding.homeRoot.background = bgGrad
+
+        // Left dock rail slightly lighter slate (#1A2233) with soft rounded right edge (flat left)
+        binding.leftDockRail.background = ThemeManager.roundedCorners(
+            fillColor = t.railBg,
+            strokeColor = t.border,
+            strokePx = 1,
+            radiiPx = floatArrayOf(0f, 0f, rRail, rRail, rRail, rRail, 0f, 0f)
         )
+
+        // Two IDENTICAL muted slate cards (CarPlay + Android Auto) — NO glow, NO saturated blue!
+        val heroBg = {
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    if (t.isNight) Color.parseColor("#232E45") else t.surfaceElevated,
+                    if (t.isNight) Color.parseColor("#1B2436") else t.surface
+                )
+            ).apply {
+                gradientType = GradientDrawable.RADIAL_GRADIENT
+                gradientRadius = UiHelpers.dp(this@HomeActivity, 210).toFloat()
+                setGradientCenter(0.5f, 0.45f)
+            }
+        }
+        val haloBg = {
+            ThemeManager.roundedCard(
+                fillColor = if (t.isNight) Color.parseColor("#2C374F") else t.surfaceElevated,
+                strokeColor = if (t.isNight) Color.parseColor("#3D4B66") else t.border,
+                strokePx = 1,
+                radiusPx = UiHelpers.dp(this, 47).toFloat()
+            )
+        }
+
+        binding.cardCarPlay.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
+        binding.cardCarPlay.clipToOutline = true
+        binding.carPlayHero.background = heroBg()
+        binding.carPlayIconHalo.background = haloBg()
+        ThemeManager.styleIcon(binding.ivCarPlayHeroLogo, t.textPrimary)
+        binding.tvCarPlayHint.setTextColor(if (t.isNight) Color.parseColor("#B0B9CA") else t.textSecondary)
+        binding.carPlayFooterBar.setBackgroundColor(t.mapFooterBg)
+        ThemeManager.styleIcon(binding.ivCarPlayFooterIcon, t.textPrimary)
+        binding.tvCarPlayFooterTitle.setTextColor(t.textPrimary)
+        binding.tvCarPlayTarget.setTextColor(t.textSecondary)
+
+        binding.cardAndroidAuto.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
+        binding.cardAndroidAuto.clipToOutline = true
+        binding.androidAutoHero.background = heroBg()
+        binding.androidAutoIconHalo.background = haloBg()
         ThemeManager.styleIcon(binding.ivAndroidAutoHeroLogo, t.textPrimary)
-        binding.tvAndroidAutoHint.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
+        binding.tvAndroidAutoHint.setTextColor(if (t.isNight) Color.parseColor("#B0B9CA") else t.textSecondary)
         binding.androidAutoFooterBar.setBackgroundColor(t.mapFooterBg)
-        ThemeManager.styleIcon(binding.ivAndroidAutoFooterIcon, Color.WHITE)
-        binding.tvAndroidAutoFooterTitle.setTextColor(Color.WHITE)
-        binding.tvAndroidAutoTarget.setTextColor(if (t.isNight) Color.parseColor("#B4C0DE") else t.textSecondary)
+        ThemeManager.styleIcon(binding.ivAndroidAutoFooterIcon, t.textPrimary)
+        binding.tvAndroidAutoFooterTitle.setTextColor(t.textPrimary)
+        binding.tvAndroidAutoTarget.setTextColor(t.textSecondary)
 
         binding.tvClock.setTextColor(t.textPrimary)
-        binding.tvCarSmallLine.setTextColor(if (t.isNight) Color.parseColor("#CBD5E1") else t.textSecondary)
+        binding.tvCarSmallLine.setTextColor(if (t.isNight) Color.parseColor("#CBD2DF") else t.textSecondary)
         binding.tvCarTitle.setTextColor(t.textPrimary)
 
         binding.btnUpdatePill.background = ThemeManager.rippleButton(
-            t.accent, t.accentGlow, Color.TRANSPARENT, 0, rPill
+            t.surfaceElevated, t.accentGlow, t.border, 1, rPill
         )
-        binding.btnUpdatePill.setTextColor(t.onAccent)
+        binding.btnUpdatePill.setTextColor(t.textPrimary)
         binding.btnUpdatedNote.background = ThemeManager.rippleButton(
             t.surfaceElevated, t.ok, t.ok, 1, rPill
         )
@@ -429,47 +419,6 @@ class HomeActivity : AppCompatActivity() {
 
         binding.carStudioView.accentColor = t.accent
         binding.carStudioView.isNightSurface = t.isNight
-        binding.offlineMapGrid.accentColor = Color.parseColor("#60A5FA")
-        binding.offlineMapGrid.isNightSurface = t.isNight
-
-        runCatching {
-            binding.osmMapView.overlayManager.tilesOverlay.setColorFilter(ThemeManager.createMapTileFilter(t))
-            binding.osmMapView.invalidate()
-        }
-    }
-
-    private fun updateMapCardTileState(hasFix: Boolean, lat: Double, lon: Double) {
-        val online = isNetworkAvailable() && app.prefs.onlineMapTilesEnabled
-        if (!online) {
-            binding.osmMapView.visibility = View.GONE
-            binding.offlineMapGrid.visibility = View.VISIBLE
-            return
-        }
-        try {
-            if (!mapConfigured) {
-                mapConfigured = true
-                binding.osmMapView.setTileSource(TileSourceFactory.MAPNIK)
-                binding.osmMapView.setMultiTouchControls(false)
-                binding.osmMapView.zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-                binding.osmMapView.controller.setZoom(15.0)
-                binding.osmMapView.overlayManager.tilesOverlay.setColorFilter(ThemeManager.createMapTileFilter(theme))
-                binding.osmMapView.setBackgroundColor(Color.TRANSPARENT)
-                binding.osmMapView.overlayManager.tilesOverlay.loadingBackgroundColor = Color.TRANSPARENT
-                binding.osmMapView.overlayManager.tilesOverlay.loadingLineColor = Color.TRANSPARENT
-            }
-            binding.offlineMapGrid.visibility = View.VISIBLE
-            binding.osmMapView.visibility = View.VISIBLE
-            val targetLat = if (hasFix) lat else 28.6139
-            val targetLon = if (hasFix) lon else 77.2090
-            if (lastMapLat != targetLat || lastMapLon != targetLon) {
-                lastMapLat = targetLat
-                lastMapLon = targetLon
-                binding.osmMapView.controller.setCenter(GeoPoint(targetLat, targetLon))
-            }
-        } catch (_: Throwable) {
-            binding.osmMapView.visibility = View.GONE
-            binding.offlineMapGrid.visibility = View.VISIBLE
-        }
     }
 
     private fun rebuildDock() {
@@ -485,14 +434,14 @@ class HomeActivity : AppCompatActivity() {
             }
             val iconHolder = FrameLayout(this).apply {
                 background = if (isActive) {
-                    ThemeManager.roundedCard(Color.WHITE, Color.TRANSPARENT, 0, UiHelpers.dp(this@HomeActivity, 26).toFloat())
+                    ThemeManager.roundedCard(Color.parseColor("#F2F4F8"), Color.TRANSPARENT, 0, UiHelpers.dp(this@HomeActivity, 26).toFloat())
                 } else null
             }
             val iv = ImageView(this).apply {
                 setImageResource(UiHelpers.iconResForKey(slot.iconKey))
                 ThemeManager.styleIcon(
                     this,
-                    if (isActive) Color.parseColor("#11192E") else Color.parseColor("#E2E8F5")
+                    if (isActive) Color.parseColor("#1A2233") else Color.parseColor("#DCE2EC")
                 )
             }
             iconHolder.addView(iv, FrameLayout.LayoutParams(UiHelpers.dp(this, 24), UiHelpers.dp(this, 24), Gravity.CENTER))
@@ -504,7 +453,7 @@ class HomeActivity : AppCompatActivity() {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 paint.isFakeBoldText = isActive
-                setTextColor(if (isActive) theme.textPrimary else Color.parseColor("#CBD5E1"))
+                setTextColor(if (isActive) theme.textPrimary else Color.parseColor("#C2CAD8"))
                 gravity = Gravity.CENTER
                 setPadding(0, UiHelpers.dp(this@HomeActivity, 5), 0, 0)
             }
@@ -585,7 +534,7 @@ class HomeActivity : AppCompatActivity() {
             val iv = ImageView(this).apply {
                 tag = "icon"
                 setImageResource(iconRes)
-                ThemeManager.styleIcon(this, Color.parseColor("#CBD5E1"))
+                ThemeManager.styleIcon(this, Color.parseColor("#C2CAD8"))
             }
             card.addView(iv, LinearLayout.LayoutParams(UiHelpers.dp(this, 22), UiHelpers.dp(this, 22)).apply {
                 marginEnd = UiHelpers.dp(this@HomeActivity, 12)
@@ -686,8 +635,8 @@ class HomeActivity : AppCompatActivity() {
 
         val wifiOk = isNetworkAvailable()
         val btOk = runCatching { BluetoothAdapter.getDefaultAdapter()?.isEnabled == true }.getOrDefault(false)
-        ThemeManager.styleIcon(binding.ivStatusWifi, if (wifiOk) Color.WHITE else Color.parseColor("#66FFFFFF"))
-        ThemeManager.styleIcon(binding.ivStatusBt, if (btOk) Color.parseColor("#93C5FD") else Color.parseColor("#66FFFFFF"))
+        ThemeManager.styleIcon(binding.ivStatusWifi, if (wifiOk) Color.parseColor("#F2F4F8") else Color.parseColor("#66FFFFFF"))
+        ThemeManager.styleIcon(binding.ivStatusBt, if (btOk) Color.parseColor("#C4CFE2") else Color.parseColor("#66FFFFFF"))
     }
 
     private fun showTargetAppPicker(label: String, defaultPkg: String, onPicked: (String) -> Unit) {

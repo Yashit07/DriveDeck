@@ -14,7 +14,7 @@ class ThemeAndWeatherTest {
         assertEquals(8, all.size)
         assertEquals(ThemeId.DEEP_NAVY, all.first())
         val labels = all.map { it.label }.toSet()
-        assertTrue(labels.contains("Deep Navy"))
+        assertTrue(labels.contains("Slate Navy"))
         assertTrue(labels.contains("Racing Red"))
         assertTrue(labels.contains("Ice Blue"))
         assertTrue(labels.contains("Amber"))

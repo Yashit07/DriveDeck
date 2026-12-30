@@ -230,7 +230,7 @@ class SettingsActivity : AppCompatActivity() {
         rowsContainer.removeAllViews()
         val prefs = app.prefs
         val upd = app.updates.state.value
-        val valueColor = if (theme.isNight) Color.parseColor("#7BA8FF") else theme.accent
+        val valueColor = if (theme.isNight) Color.parseColor("#B5C2D8") else theme.accent
 
         // 1. UPDATES
         addSectionHeader("UPDATES")
@@ -504,7 +504,7 @@ class SettingsActivity : AppCompatActivity() {
         addSectionHeader("CARPLAY & ANDROID AUTO")
         addRow(
             "CarPlay card",
-            "Upper right-column map card on Home (default CarLetter)",
+            "Upper right-column card on Home (default CarLetter)",
             app.apps.getFriendlyAppName(prefs.carPlayPackage, "CarLetter"),
             valueColor
         ) {
@@ -881,7 +881,7 @@ class SettingsActivity : AppCompatActivity() {
         text = label
         textSize = 11.5f
         paint.isFakeBoldText = true
-        setTextColor(Color.parseColor("#7BA8FF"))
+        setTextColor(Color.parseColor("#B5C2D8"))
         setPadding(UiHelpers.dp(this@SettingsActivity, 6), UiHelpers.dp(this@SettingsActivity, 4), UiHelpers.dp(this@SettingsActivity, 6), UiHelpers.dp(this@SettingsActivity, 4))
         setOnClickListener { onClick() }
     }

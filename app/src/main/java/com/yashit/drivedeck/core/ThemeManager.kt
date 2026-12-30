@@ -40,8 +40,8 @@ data class ResolvedTheme(
 )
 
 /**
- * Single source of truth for colour themes (Deep Navy default matching the reference cockpit).
- * Deep navy/slate surfaces with clean white text, soft blue values, and red ONLY as a tiny music accent.
+ * Single source of truth for colour themes (Slate Navy default matching muted desaturated reference).
+ * Designed specifically so IPS head-unit panels show calm grey-navy rather than electric blue glow.
  */
 object ThemeManager {
 
@@ -55,50 +55,51 @@ object ThemeManager {
     }
 
     fun resolveFor(themeId: ThemeId, isNight: Boolean, nightDimBoost: Boolean = false): ResolvedTheme {
-        val isNavy = themeId == ThemeId.DEEP_NAVY
-        val accent = themeId.accentColor
-        val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.55) Color.parseColor("#0B1020") else Color.WHITE
+        // Home uses calm desaturated Slate Navy palette (no saturated blue or Racing Red washes)
+        val isSlate = themeId == ThemeId.DEEP_NAVY
+        val accent = if (isSlate) Color.parseColor("#A4B2CC") else themeId.accentColor
+        val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.55) Color.parseColor("#0B0F18") else Color.WHITE
         return if (isNight) {
             ResolvedTheme(
                 themeId = themeId,
                 isNight = true,
-                bg = if (nightDimBoost) Color.parseColor("#080C18") else Color.parseColor("#0B1020"),
-                bgCenterGlow = if (isNavy) Color.parseColor("#243054") else ColorUtils.blendARGB(Color.parseColor("#1D2744"), accent, 0.14f),
-                railBg = Color.parseColor("#D617203A"),
-                surface = if (nightDimBoost) Color.parseColor("#CC141C32") else Color.parseColor("#D818213B"),
-                surfaceElevated = Color.parseColor("#232E4D"),
-                mapFooterBg = Color.parseColor("#293458"),
-                border = Color.parseColor("#25FFFFFF"),
-                borderAccent = if (isNavy) Color.parseColor("#28FFFFFF") else ColorUtils.setAlphaComponent(accent, 110),
-                textPrimary = Color.parseColor("#FFFFFF"),
-                textSecondary = Color.parseColor("#9BA8C7"),
+                bg = if (nightDimBoost) Color.parseColor("#080B12") else Color.parseColor("#0B0F18"),
+                bgCenterGlow = if (nightDimBoost) Color.parseColor("#0D121D") else Color.parseColor("#101623"),
+                railBg = Color.parseColor("#1A2233"),
+                surface = if (nightDimBoost) Color.parseColor("#1A2233") else Color.parseColor("#1F293D"),
+                surfaceElevated = Color.parseColor("#232E45"),
+                mapFooterBg = Color.parseColor("#28344C"),
+                border = Color.parseColor("#35425C"),
+                borderAccent = if (isSlate) Color.parseColor("#3F4D6B") else ColorUtils.setAlphaComponent(accent, 96),
+                textPrimary = Color.parseColor("#F2F4F8"),
+                textSecondary = Color.parseColor("#9CA6B8"),
                 accent = accent,
-                accentGlow = themeId.accentGlowColor,
-                accentSoft = themeId.accentSoftDarkColor,
-                mediaRedAccent = Color.parseColor("#E83E59"),
-                ok = Color.parseColor("#34D399"),
-                warn = Color.parseColor("#F59E0B"),
-                danger = Color.parseColor("#EF4444"),
+                accentGlow = if (isSlate) Color.parseColor("#C4CFE2") else themeId.accentGlowColor,
+                accentSoft = if (isSlate) Color.parseColor("#232E45") else themeId.accentSoftDarkColor,
+                mediaRedAccent = Color.parseColor("#E0475E"),
+                ok = Color.parseColor("#4EBA8D"),
+                warn = Color.parseColor("#E0A24A"),
+                danger = Color.parseColor("#DC5A5A"),
                 onAccent = onAccent
             )
         } else {
             ResolvedTheme(
                 themeId = themeId,
                 isNight = false,
-                bg = Color.parseColor("#EDF2F9"),
-                bgCenterGlow = Color.parseColor("#DCE6F5"),
-                railBg = Color.parseColor("#FFFFFF"),
+                bg = Color.parseColor("#ECEFF4"),
+                bgCenterGlow = Color.parseColor("#E2E7F0"),
+                railBg = Color.parseColor("#F7F9FC"),
                 surface = Color.parseColor("#FFFFFF"),
-                surfaceElevated = Color.parseColor("#E2E8F2"),
-                mapFooterBg = Color.parseColor("#DCE4F0"),
-                border = Color.parseColor("#CBD5E1"),
-                borderAccent = ColorUtils.setAlphaComponent(accent, 130),
-                textPrimary = Color.parseColor("#0F172A"),
-                textSecondary = Color.parseColor("#475569"),
+                surfaceElevated = Color.parseColor("#E5E9F0"),
+                mapFooterBg = Color.parseColor("#DCE2EC"),
+                border = Color.parseColor("#CBD3E0"),
+                borderAccent = Color.parseColor("#AEB9CC"),
+                textPrimary = Color.parseColor("#111827"),
+                textSecondary = Color.parseColor("#4B5563"),
                 accent = accent,
                 accentGlow = themeId.accentGlowColor,
-                accentSoft = themeId.accentSoftLightHex.let { Color.parseColor(it) },
-                mediaRedAccent = Color.parseColor("#E83E59"),
+                accentSoft = Color.parseColor(themeId.accentSoftLightHex),
+                mediaRedAccent = Color.parseColor("#E0475E"),
                 ok = Color.parseColor("#059669"),
                 warn = Color.parseColor("#D97706"),
                 danger = Color.parseColor("#DC2626"),
@@ -121,6 +122,20 @@ object ThemeManager {
         }
     }
 
+    fun roundedCorners(
+        fillColor: Int,
+        strokeColor: Int,
+        strokePx: Int,
+        radiiPx: FloatArray
+    ): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadii = radiiPx
+        setColor(fillColor)
+        if (strokePx > 0 && Color.alpha(strokeColor) > 0) {
+            setStroke(strokePx, strokeColor)
+        }
+    }
+
     fun rippleButton(
         fillColor: Int,
         rippleColor: Int,
@@ -132,16 +147,15 @@ object ThemeManager {
         val radii = FloatArray(8) { radiusPx }
         val mask = ShapeDrawable(RoundRectShape(radii, null, null))
         return RippleDrawable(
-            ColorStateList.valueOf(ColorUtils.setAlphaComponent(rippleColor, 58)),
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(rippleColor, 46)),
             content,
             mask
         )
     }
 
-    /** Clean white/soft-blue SeekBar matching the reference — never red! */
     fun styleSeekBar(bar: SeekBar, theme: ResolvedTheme, cleanWhite: Boolean = false) {
-        val trackActive = if (cleanWhite && theme.isNight) Color.WHITE else theme.accent
-        val trackInactive = if (theme.isNight) Color.parseColor("#4DFFFFFF") else theme.border
+        val trackActive = if (cleanWhite && theme.isNight) Color.parseColor("#F2F4F8") else theme.accent
+        val trackInactive = if (theme.isNight) Color.parseColor("#47FFFFFF") else theme.border
         bar.progressTintList = ColorStateList.valueOf(trackActive)
         bar.thumbTintList = ColorStateList.valueOf(trackActive)
         bar.progressBackgroundTintList = ColorStateList.valueOf(trackInactive)
@@ -152,31 +166,28 @@ object ThemeManager {
     }
 
     fun styleChip(tv: TextView, selected: Boolean, theme: ResolvedTheme, radiusPx: Float = 24f) {
-        val fill = if (selected) ColorUtils.setAlphaComponent(theme.accent, if (theme.isNight) 44 else 235) else theme.surfaceElevated
+        val fill = if (selected) theme.surfaceElevated else Color.TRANSPARENT
         val stroke = if (selected) theme.accent else theme.border
-        val fg = if (selected) (if (theme.isNight) theme.accentGlow else theme.onAccent) else theme.textPrimary
+        val fg = if (selected) theme.textPrimary else theme.textSecondary
         tv.background = rippleButton(fill, theme.accentGlow, stroke, 1, radiusPx)
         tv.setTextColor(fg)
     }
 
-    /**
-     * Converts standard light OpenStreetMap tiles into a crisp deep-navy dark map
-     * matching the reference card — zero red or purple wash.
-     */
+    /** Desaturated dark slate tile filter retained for any secondary screens. */
     fun createMapTileFilter(theme: ResolvedTheme): ColorMatrixColorFilter {
         val result = ColorMatrix()
         if (theme.isNight) {
-            val sat = ColorMatrix().apply { setSaturation(0.08f) }
-            val invertToNavy = ColorMatrix(
+            val sat = ColorMatrix().apply { setSaturation(0.05f) }
+            val invertToSlate = ColorMatrix(
                 floatArrayOf(
-                    -0.78f, 0f, 0f, 0f, 206f,
-                    0f, -0.76f, 0f, 0f, 212f,
-                    0f, 0f, -0.66f, 0f, 224f,
+                    -0.78f, 0f, 0f, 0f, 204f,
+                    0f, -0.77f, 0f, 0f, 208f,
+                    0f, 0f, -0.74f, 0f, 214f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
             result.postConcat(sat)
-            result.postConcat(invertToNavy)
+            result.postConcat(invertToSlate)
         } else {
             val sat = ColorMatrix().apply { setSaturation(0.45f) }
             result.postConcat(sat)
