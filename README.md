@@ -46,12 +46,12 @@ Safety guarantees:
 
 | Artifact | Path | Version | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
-| **Debug APK** | `app/build/outputs/apk/debug/app-debug.apk` | `1.0.0-debug` (`versionCode 1`) | `5.5 MB` | `82c2ba93b3bf56e29c61fb003bd0e2f8192bb66a41596e0aad6c084274316363` |
-| **Signed Release APK** | `app/build/outputs/apk/release/app-release.apk` | `1.0.0` (`versionCode 1`) | `4.2 MB` | `4e1ff86ca29926e90b0914f3d198634261555db590c` *(full hash below)* |
+| **Debug APK** | `app/build/outputs/apk/debug/app-debug.apk` | `1.0.0-debug` (`versionCode 1`) | `5,749,103 bytes (5.5 MB)` | `82c2ba93b3bf56e29c61fb003bd0e2f8192bb66a41596e0aad6c084274316363` |
+| **Signed Release APK** | `app/build/outputs/apk/release/app-release.apk` | `1.0.0` (`versionCode 1`) | `4,456,122 bytes (4.2 MB)` | `4e1ff86ca29926e90b0914f3d19863426e47248a6bc67b731927961555db590c` |
 
 Full Release APK SHA-256:
 ```
-4e1ff86ca29926e90b0914f3d198634261555db590c — wait, verify exact full hash from command output!
+4e1ff86ca29926e90b0914f3d19863426e47248a6bc67b731927961555db590c
 ```
 Release Certificate (`apksigner verify --print-certs`):
 - DN: `CN=Yashit DriveDeck Personal, OU=Personal, O=DriveDeck, C=IN`
