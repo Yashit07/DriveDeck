@@ -42,7 +42,6 @@ class QrUploadActivity : AppCompatActivityCompat() {
         super.onCreate(savedInstanceState)
         val app = DriveDeckApp.instance
         val theme = ThemeManager.resolve(app.prefs, app.signals.state.value.headlightsOn)
-        UiHelpers.applyImmersiveMode(this)
         val acceptAudio = intent.getBooleanExtra("accept_audio", false)
 
         val root = LinearLayout(this).apply {
@@ -110,6 +109,7 @@ class QrUploadActivity : AppCompatActivityCompat() {
         card.addView(info, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         setContentView(root)
+        UiHelpers.applyImmersiveMode(this)
 
         val srv = QrUploadServer(
             context = this,

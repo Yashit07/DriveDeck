@@ -101,22 +101,22 @@ class GaugeArcView @JvmOverloads constructor(
         // Main numeric value (tabular numerals)
         textPaint.color = if (isWarning) dangerColor else if (hasValue) textPrimary else textSecondary
         textPaint.isFakeBoldText = true
-        textPaint.textSize = if (bigMode) size * 0.24f else size * 0.22f
-        canvas.drawText(valueText, cx, cy + textPaint.textSize * 0.20f, textPaint)
+        textPaint.textSize = if (bigMode) size * 0.24f else size * 0.21f
+        canvas.drawText(valueText, cx, cy + textPaint.textSize * 0.14f, textPaint)
 
         // Unit
         if (unit.isNotBlank() && hasValue) {
             textPaint.isFakeBoldText = false
             textPaint.color = textSecondary
-            textPaint.textSize = if (bigMode) size * 0.068f else size * 0.095f
+            textPaint.textSize = if (bigMode) size * 0.068f else size * 0.090f
             canvas.drawText(unit, cx, cy + size * (if (bigMode) 0.16f else 0.22f), textPaint)
         }
 
         // Bottom label
         textPaint.isFakeBoldText = true
         textPaint.color = textSecondary
-        textPaint.textSize = if (bigMode) size * 0.062f else size * 0.092f
-        canvas.drawText(label.uppercase(), cx, cy + size * (if (bigMode) 0.34f else 0.40f), textPaint)
+        textPaint.textSize = if (bigMode) size * 0.062f else size * 0.088f
+        canvas.drawText(label.uppercase(), cx, cy + size * (if (bigMode) 0.34f else 0.42f), textPaint)
 
         // Plain reason if unread
         if (!hasValue && !reasonText.isNullOrBlank()) {

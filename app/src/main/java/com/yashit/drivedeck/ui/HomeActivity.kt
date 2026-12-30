@@ -120,36 +120,49 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun handleDebugLaunchExtras(intent: Intent) {
-        if (!BuildConfig.DEBUG) return
-        val simMode = intent.getStringExtra("sim_mode") ?: return
-        when (simMode) {
-            "welcome" -> {
-                welcomeTriggeredThisSession = true
-                seqController.playWelcome(theme.accent, playAudio = false, holdForScreenshot = true)
-            }
-            "goodbye" -> {
-                welcomeTriggeredThisSession = true
-                seqController.playGoodbye(theme.accent, playAudio = false, holdForScreenshot = true)
-            }
-            "headlights_on" -> {
-                app.signals.setSimulatedHeadlight(true)
-            }
-            "headlights_off" -> {
-                app.signals.setSimulatedHeadlight(false)
-            }
-            "offline" -> {
-                app.prefs.onlineMapTilesEnabled = false
-                app.prefs.onlineWeatherEnabled = false
-                applyThemeAndContent()
-            }
-            "sim_obd" -> {
-                app.obd.connectSimulatedForTest(FakeElm327Source())
-            }
-            "clear_sim" -> {
-                app.signals.setSimulatedHeadlight(null)
-                app.prefs.onlineMapTilesEnabled = true
-                app.prefs.onlineWeatherEnabled = true
-                applyThemeAndContent()
+        if (BuildConfig.DEBUG) {
+            when (intent.getStringExtra("sim_mode")) {
+                "welcome" -> {
+                    welcomeTriggeredThisSession = true
+                    seqController.playWelcome(theme.accent, playAudio = false, holdForScreenshot = true)
+                    // Jump right to hero phase if requested for screenshot
+                    if (intent.getBooleanExtra("jump_hero", false)) {
+                        binding.seqBadge.alpha = 0f
+                        binding.seqCarView.alpha = 1f
+                        binding.seqCarView.translationY = 0f
+                        binding.seqCarView.setHeadlightsOn(true, instant = true)
+                        binding.seqTextGroup.alpha = 1f
+                    }
+                }
+                "goodbye" -> {
+                    welcomeTriggeredThisSession = true
+                    seqController.playGoodbye(theme.accent, playAudio = false, holdForScreenshot = true)
+                }
+                "headlights_on" -> {
+                    welcomeTriggeredThisSession = true
+                    app.signals.setSimulatedHeadlight(true)
+                }
+                "headlights_off" -> {
+                    welcomeTriggeredThisSession = true
+                    app.signals.setSimulatedHeadlight(false)
+                }
+                "offline" -> {
+                    welcomeTriggeredThisSession = true
+                    app.prefs.onlineMapTilesEnabled = false
+                    app.prefs.onlineWeatherEnabled = false
+                    applyThemeAndContent()
+                }
+                "sim_obd" -> {
+                    welcomeTriggeredThisSession = true
+                    app.obd.connectSimulatedForTest(FakeElm327Source())
+                }
+                "clear_sim" -> {
+                    welcomeTriggeredThisSession = true
+                    app.signals.setSimulatedHeadlight(null)
+                    app.prefs.onlineMapTilesEnabled = true
+                    app.prefs.onlineWeatherEnabled = true
+                    applyThemeAndContent()
+                }
             }
         }
     }
@@ -367,6 +380,7 @@ class HomeActivity : AppCompatActivity() {
         binding.homeRoot.setBackgroundColor(t.bg)
         binding.leftDockRail.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
         binding.mapCard.background = ThemeManager.roundedCard(t.surface, t.borderAccent, 2, rCard)
+        binding.mapCard.clipToOutline = true
         binding.musicCard.background = ThemeManager.roundedCard(t.surface, t.border, 1, rCard)
         binding.albumArtFrame.background = ThemeManager.roundedCard(t.accentSoft, t.borderAccent, 1, UiHelpers.dp(this, 14).toFloat())
 
@@ -456,7 +470,11 @@ class HomeActivity : AppCompatActivity() {
                 binding.osmMapView.zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
                 binding.osmMapView.controller.setZoom(15.0)
                 binding.osmMapView.overlayManager.tilesOverlay.setColorFilter(ThemeManager.createMapTileFilter(theme))
+                binding.osmMapView.setBackgroundColor(Color.TRANSPARENT)
+                binding.osmMapView.overlayManager.tilesOverlay.loadingBackgroundColor = Color.TRANSPARENT
+                binding.osmMapView.overlayManager.tilesOverlay.loadingLineColor = Color.TRANSPARENT
             }
+            binding.offlineMapGrid.visibility = View.VISIBLE
             binding.osmMapView.visibility = View.VISIBLE
             val targetLat = if (hasFix) lat else 28.6139
             val targetLon = if (hasFix) lon else 77.2090

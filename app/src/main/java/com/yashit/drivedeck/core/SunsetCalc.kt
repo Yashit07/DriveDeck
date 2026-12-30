@@ -45,9 +45,9 @@ object SunsetCalc {
         val gamma = 2.0 * Math.PI / 365.0 * (dayOfYear - 1)
         val eqTime = 229.18 * (0.000075 + 0.001868 * cos(gamma) - 0.032077 * sin(gamma)
             - 0.014615 * cos(2 * gamma) - 0.040849 * sin(2 * gamma))
-        val decl = 0.006918 - 0.399912 * cos(gamma) + 0.070257 * sin(gamma)
-            - 0.006758 * cos(2 * gamma) + 0.000907 * sin(2 * gamma)
-            - 0.002697 * cos(3 * gamma) + 0.00148 * sin(3 * gamma)
+        val decl = 0.006918 - 0.399912 * cos(gamma) + 0.070257 * sin(gamma) -
+            0.006758 * cos(2 * gamma) + 0.000907 * sin(2 * gamma) -
+            0.002697 * cos(3 * gamma) + 0.00148 * sin(3 * gamma)
 
         val latRad = Math.toRadians(clampedLat)
         val zenithRad = Math.toRadians(90.833)

@@ -119,8 +119,15 @@ class CarStudioView @JvmOverloads constructor(
         editedCustomBitmap = MediaFileProcessor.buildEditedCarBitmap(src, editConfig, 960, 540)
     }
 
+    override fun performClick(): Boolean {
+        return super.performClick()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val target = calibrationTarget ?: return super.onTouchEvent(event)
+        if (event.action == MotionEvent.ACTION_UP) {
+            performClick()
+        }
         if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
             val nx = (event.x / width.coerceAtLeast(1)).coerceIn(0.05f, 0.95f)
             val ny = (event.y / height.coerceAtLeast(1)).coerceIn(0.10f, 0.90f)
@@ -241,112 +248,117 @@ class CarStudioView @JvmOverloads constructor(
     }
 
     /**
-     * Draws an original, sculpted front three-quarter car studio illustration on a clean studio floor.
-     * Coordinates are normalized inside a centered 16:9 viewport box so it looks razor-sharp at 1024x600,
-     * 1280x720, and 1920x720.
+     * Draws an original, sculpted front three-quarter car studio illustration with flagship proportions:
+     * long realistic wheelbase, crisp SUV floating-roof greenhouse, muscular wheel-arch flares,
+     * horizontal chrome grille slats (no trademarks), projector headlamps, LED DRLs, and editable plate.
      */
     private fun drawBuiltInCar(canvas: Canvas, viewW: Float, viewH: Float) {
-        val boxW = minOf(viewW * 0.94f, viewH * 1.85f)
-        val boxH = boxW * 0.52f
+        val boxW = minOf(viewW * 0.94f, viewH * 1.92f)
+        val boxH = boxW * 0.48f
         val ox = (viewW - boxW) / 2f
-        val oy = (viewH - boxH) / 2f + viewH * 0.02f
+        val oy = (viewH - boxH) / 2f + viewH * 0.04f
 
         fun px(nx: Float) = ox + nx * boxW
         fun py(ny: Float) = oy + ny * boxH
 
-        // Contact ground shadow
+        // Wide studio contact ground shadow directly under tires
         paint.shader = RadialGradient(
-            px(0.50f), py(0.84f), boxW * 0.44f,
-            intArrayOf(Color.argb(if (isNightSurface) 220 else 110, 0, 0, 0), Color.TRANSPARENT),
-            floatArrayOf(0.35f, 1f),
+            px(0.51f), py(0.84f), boxW * 0.46f,
+            intArrayOf(Color.argb(if (isNightSurface) 240 else 120, 0, 0, 0), Color.TRANSPARENT),
+            floatArrayOf(0.32f, 1f),
             Shader.TileMode.CLAMP
         )
-        tmpRect.set(px(0.05f), py(0.74f), px(0.95f), py(0.96f))
+        tmpRect.set(px(0.03f), py(0.75f), px(0.97f), py(0.97f))
         canvas.drawOval(tmpRect, paint)
         paint.shader = null
 
         // Subtle studio floor reflection tint
         if (editConfig.floorReflection > 0.02f) {
-            val refAlpha = (editConfig.floorReflection * 58).toInt()
+            val refAlpha = (editConfig.floorReflection * 52).toInt()
             paint.shader = LinearGradient(
                 0f, py(0.80f), 0f, py(0.98f),
                 intArrayOf(ColorUtils.setAlphaComponent(paintColor.highlightColor, refAlpha), Color.TRANSPARENT),
                 null, Shader.TileMode.CLAMP
             )
-            tmpRect.set(px(0.14f), py(0.80f), px(0.87f), py(0.97f))
+            tmpRect.set(px(0.11f), py(0.81f), px(0.89f), py(0.96f))
             canvas.drawOval(tmpRect, paint)
             paint.shader = null
         }
 
-        // Body geometry parameters per style (front three-quarter facing bottom-right)
-        val roofTopY: Float
-        val roofFrontY: Float
-        val hoodY: Float
-        val rearTopY: Float
-        val beltY: Float
-        val skirtY: Float
-        val frontNoseX: Float
-        val rearX: Float
+        // Proportions per body style (facing front three-quarter right)
+        val roofTopY: Float; val roofFrontY: Float; val hoodY: Float; val rearTopY: Float
+        val beltY: Float; val skirtY: Float; val rearX: Float; val frontNoseX: Float
+        val rearWx: Float; val frontWx: Float; val wheelRx: Float; val wheelRy: Float
         when (bodyStyle) {
             CarBodyStyle.COMPACT_SUV -> {
-                roofTopY = 0.21f; roofFrontY = 0.22f; rearTopY = 0.25f; hoodY = 0.43f; beltY = 0.43f; skirtY = 0.72f; rearX = 0.13f; frontNoseX = 0.88f
+                roofTopY = 0.16f; roofFrontY = 0.18f; rearTopY = 0.22f; hoodY = 0.41f
+                beltY = 0.42f; skirtY = 0.72f; rearX = 0.09f; frontNoseX = 0.91f
+                rearWx = 0.245f; frontWx = 0.595f; wheelRx = 0.068f; wheelRy = 0.158f
             }
             CarBodyStyle.FULL_SUV -> {
-                roofTopY = 0.16f; roofFrontY = 0.18f; rearTopY = 0.20f; hoodY = 0.41f; beltY = 0.42f; skirtY = 0.73f; rearX = 0.10f; frontNoseX = 0.90f
+                roofTopY = 0.12f; roofFrontY = 0.14f; rearTopY = 0.17f; hoodY = 0.39f
+                beltY = 0.40f; skirtY = 0.73f; rearX = 0.07f; frontNoseX = 0.93f
+                rearWx = 0.235f; frontWx = 0.605f; wheelRx = 0.072f; wheelRy = 0.166f
             }
             CarBodyStyle.SPORT_SEDAN -> {
-                roofTopY = 0.30f; roofFrontY = 0.31f; rearTopY = 0.38f; hoodY = 0.50f; beltY = 0.49f; skirtY = 0.74f; rearX = 0.11f; frontNoseX = 0.90f
+                roofTopY = 0.27f; roofFrontY = 0.28f; rearTopY = 0.38f; hoodY = 0.49f
+                beltY = 0.48f; skirtY = 0.74f; rearX = 0.08f; frontNoseX = 0.93f
+                rearWx = 0.24f; frontWx = 0.60f; wheelRx = 0.064f; wheelRy = 0.148f
             }
             CarBodyStyle.HOT_HATCH -> {
-                roofTopY = 0.26f; roofFrontY = 0.28f; rearTopY = 0.31f; hoodY = 0.47f; beltY = 0.47f; skirtY = 0.74f; rearX = 0.15f; frontNoseX = 0.87f
+                roofTopY = 0.22f; roofFrontY = 0.24f; rearTopY = 0.28f; hoodY = 0.46f
+                beltY = 0.45f; skirtY = 0.74f; rearX = 0.12f; frontNoseX = 0.89f
+                rearWx = 0.26f; frontWx = 0.585f; wheelRx = 0.065f; wheelRy = 0.150f
             }
             CarBodyStyle.COUPE_CROSSOVER -> {
-                roofTopY = 0.22f; roofFrontY = 0.24f; rearTopY = 0.34f; hoodY = 0.45f; beltY = 0.45f; skirtY = 0.72f; rearX = 0.12f; frontNoseX = 0.89f
+                roofTopY = 0.18f; roofFrontY = 0.21f; rearTopY = 0.32f; hoodY = 0.44f
+                beltY = 0.44f; skirtY = 0.72f; rearX = 0.09f; frontNoseX = 0.91f
+                rearWx = 0.245f; frontWx = 0.595f; wheelRx = 0.068f; wheelRy = 0.158f
             }
         }
 
-        // Far-side front tire peeking under front bumper
-        drawWheel(canvas, px(0.81f), py(0.71f), boxW * 0.045f, boxH * 0.12f, isFront = true)
+        // Far-side front tire peeking under bumper corner
+        drawWheel(canvas, px(frontNoseX - 0.06f), py(0.68f), boxW * (wheelRx * 0.62f), boxH * (wheelRy * 0.72f), isFront = true)
 
-        // Main Lower Body Silhouette
+        // Main sculpted body shell (crisp upright SUV / crossover D-pillar geometry)
         tmpPath.reset()
-        tmpPath.moveTo(px(rearX), py(skirtY - 0.05f))
-        tmpPath.lineTo(px(rearX + 0.01f), py(beltY + 0.02f))
-        tmpPath.cubicTo(px(rearX + 0.03f), py(rearTopY + 0.05f), px(0.20f), py(rearTopY), px(0.26f), py(roofTopY))
-        tmpPath.lineTo(px(0.50f), py(roofFrontY))
-        tmpPath.lineTo(px(0.64f), py(hoodY - 0.02f))
-        tmpPath.cubicTo(px(0.75f), py(hoodY), px(0.85f), py(hoodY + 0.04f), px(frontNoseX), py(hoodY + 0.11f))
-        tmpPath.lineTo(px(frontNoseX - 0.01f), py(skirtY - 0.03f))
-        tmpPath.quadraticCurveTo(px(0.80f), py(skirtY + 0.05f), px(0.60f), py(skirtY + 0.05f))
-        tmpPath.lineTo(px(0.18f), py(skirtY + 0.02f))
+        tmpPath.moveTo(px(rearX + 0.03f), py(skirtY - 0.06f))
+        tmpPath.lineTo(px(rearX + 0.025f), py(beltY + 0.03f))
+        tmpPath.cubicTo(px(rearX + 0.06f), py(rearTopY + 0.07f), px(0.16f), py(roofTopY + 0.02f), px(0.22f), py(roofTopY))
+        tmpPath.lineTo(px(0.51f), py(roofFrontY))
+        tmpPath.lineTo(px(0.66f), py(hoodY - 0.015f))
+        tmpPath.cubicTo(px(0.77f), py(hoodY - 0.005f), px(frontNoseX - 0.03f), py(hoodY + 0.045f), px(frontNoseX), py(hoodY + 0.12f))
+        tmpPath.lineTo(px(frontNoseX - 0.012f), py(skirtY - 0.04f))
+        tmpPath.quadTo(px(0.84f), py(skirtY + 0.045f), px(0.68f), py(skirtY + 0.045f))
+        tmpPath.lineTo(px(0.15f), py(skirtY + 0.015f))
         tmpPath.close()
 
         paint.shader = LinearGradient(
-            px(0.20f), py(roofTopY), px(0.75f), py(skirtY + 0.04f),
+            px(0.18f), py(roofTopY), px(0.80f), py(skirtY + 0.04f),
             intArrayOf(paintColor.highlightColor, paintColor.bodyColor, paintColor.shadowColor),
-            floatArrayOf(0f, 0.42f, 1f),
+            floatArrayOf(0f, 0.38f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawPath(tmpPath, paint)
         paint.shader = null
 
-        // Subtle rim-light outline accentuating sculpted silhouette
-        linePaint.color = ColorUtils.setAlphaComponent(paintColor.highlightColor, 140)
-        linePaint.strokeWidth = maxOf(1.5f, boxW * 0.0028f)
+        // Crisp studio rim-light silhouette highlight
+        linePaint.color = ColorUtils.setAlphaComponent(paintColor.highlightColor, 175)
+        linePaint.strokeWidth = maxOf(1.6f, boxW * 0.0028f)
         canvas.drawPath(tmpPath, linePaint)
 
-        // Hood bright softbox studio highlight sweep
+        // Hood softbox reflection band
         val hoodSpec = Path().apply {
-            moveTo(px(0.49f), py(hoodY + 0.02f))
-            quadraticCurveTo(px(0.66f), py(hoodY - 0.01f), px(0.81f), py(hoodY + 0.06f))
-            quadraticCurveTo(px(0.71f), py(hoodY + 0.085f), px(0.54f), py(hoodY + 0.065f))
+            moveTo(px(0.52f), py(hoodY + 0.012f))
+            quadTo(px(0.70f), py(hoodY - 0.006f), px(0.86f), py(hoodY + 0.068f))
+            quadTo(px(0.75f), py(hoodY + 0.088f), px(0.57f), py(hoodY + 0.056f))
             close()
         }
         paint.shader = LinearGradient(
-            px(0.50f), py(hoodY), px(0.80f), py(hoodY + 0.08f),
+            px(0.52f), py(hoodY), px(0.86f), py(hoodY + 0.08f),
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, 95),
-                ColorUtils.setAlphaComponent(Color.WHITE, 25),
+                ColorUtils.setAlphaComponent(Color.WHITE, 115),
+                ColorUtils.setAlphaComponent(Color.WHITE, 32),
                 Color.TRANSPARENT
             ),
             null, Shader.TileMode.CLAMP
@@ -354,144 +366,172 @@ class CarStudioView @JvmOverloads constructor(
         canvas.drawPath(hoodSpec, paint)
         paint.shader = null
 
-        // Lower body character crease line (gives unmistakable muscular SUV/sedan stance)
+        // Side shoulder crease line (gives muscular stance)
         val crease = Path().apply {
-            moveTo(px(0.16f), py(0.56f))
-            quadraticCurveTo(px(0.36f), py(0.54f), px(0.56f), py(0.52f))
+            moveTo(px(rearX + 0.04f), py(beltY + 0.09f))
+            quadTo(px(0.39f), py(beltY + 0.065f), px(0.65f), py(hoodY + 0.09f))
         }
-        linePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 65)
+        linePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 82)
         linePaint.strokeWidth = maxOf(1.4f, boxW * 0.0026f)
         canvas.drawPath(crease, linePaint)
 
-        // Glossy floating-roof cabin & windshield glass
+        // Lower body sculpted shadow recess
+        val doorRecess = Path().apply {
+            moveTo(px(0.30f), py(0.625f))
+            lineTo(px(0.54f), py(0.605f))
+            lineTo(px(0.53f), py(0.665f))
+            lineTo(px(0.31f), py(0.680f))
+            close()
+        }
+        paint.color = ColorUtils.setAlphaComponent(Color.BLACK, 55)
+        canvas.drawPath(doorRecess, paint)
+
+        // Windshield glass
         val windshield = Path().apply {
-            moveTo(px(0.50f), py(roofFrontY + 0.025f))
-            lineTo(px(0.625f), py(hoodY - 0.015f))
-            lineTo(px(0.44f), py(beltY + 0.01f))
-            lineTo(px(0.38f), py(roofFrontY + 0.02f))
+            moveTo(px(0.51f), py(roofFrontY + 0.024f))
+            lineTo(px(0.65f), py(hoodY - 0.012f))
+            lineTo(px(0.465f), py(beltY + 0.010f))
+            lineTo(px(0.395f), py(roofFrontY + 0.022f))
             close()
         }
         paint.shader = LinearGradient(
-            px(0.40f), py(roofFrontY), px(0.62f), py(hoodY),
-            intArrayOf(Color.parseColor("#354152"), Color.parseColor("#131822"), Color.parseColor("#080A0F")),
-            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+            px(0.41f), py(roofFrontY), px(0.65f), py(hoodY),
+            intArrayOf(Color.parseColor("#3D4B5F"), Color.parseColor("#141A24"), Color.parseColor("#080A0F")),
+            floatArrayOf(0f, 0.48f, 1f), Shader.TileMode.CLAMP
         )
         canvas.drawPath(windshield, paint)
         paint.shader = null
 
-        // Side windows (blacked-out pillars for floating-roof look)
+        // Floating-roof side greenhouse glass
         val sideGlass = Path().apply {
-            moveTo(px(0.22f), py(beltY + 0.01f))
-            lineTo(px(0.27f), py(roofTopY + 0.04f))
-            lineTo(px(0.44f), py(roofFrontY + 0.03f))
-            lineTo(px(0.46f), py(beltY + 0.015f))
+            moveTo(px(0.18f), py(beltY + 0.012f))
+            lineTo(px(0.245f), py(roofTopY + 0.036f))
+            lineTo(px(0.44f), py(roofFrontY + 0.028f))
+            lineTo(px(0.46f), py(beltY + 0.016f))
             close()
         }
         paint.shader = LinearGradient(
-            px(0.22f), py(roofTopY), px(0.44f), py(beltY),
-            intArrayOf(Color.parseColor("#2A3443"), Color.parseColor("#0C1017")),
+            px(0.20f), py(roofTopY), px(0.45f), py(beltY),
+            intArrayOf(Color.parseColor("#2E3A4B"), Color.parseColor("#0C1018")),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawPath(sideGlass, paint)
         paint.shader = null
 
-        // Subtle roof rails on SUV body styles
+        // Gloss black B-pillar & subtle C-pillar trim
+        linePaint.color = Color.parseColor("#0A0D12")
+        linePaint.strokeWidth = maxOf(4f, boxW * 0.012f)
+        canvas.drawLine(px(0.335f), py(roofTopY + 0.036f), px(0.345f), py(beltY + 0.015f), linePaint)
+
+        // Subtle roof rails on SUV styles
         if (bodyStyle == CarBodyStyle.COMPACT_SUV || bodyStyle == CarBodyStyle.FULL_SUV) {
-            linePaint.color = Color.parseColor("#8D99AE")
-            linePaint.strokeWidth = maxOf(2f, boxW * 0.0045f)
-            canvas.drawLine(px(0.25f), py(roofTopY - 0.005f), px(0.47f), py(roofFrontY - 0.003f), linePaint)
+            linePaint.color = Color.parseColor("#B0BAC9")
+            linePaint.strokeWidth = maxOf(2.2f, boxW * 0.0048f)
+            linePaint.strokeCap = Paint.Cap.ROUND
+            canvas.drawLine(px(0.22f), py(roofTopY - 0.008f), px(0.48f), py(roofFrontY - 0.004f), linePaint)
         }
 
-        // Front side mirror
+        // Chrome window beltline trim so greenhouse pops cleanly against obsidian black paint
+        linePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), 135)
+        linePaint.strokeWidth = maxOf(1.5f, boxW * 0.0026f)
+        canvas.drawLine(px(0.18f), py(beltY + 0.012f), px(0.46f), py(beltY + 0.016f), linePaint)
+
+        // Sculpted side mirror with subtle accent cap
         paint.color = paintColor.shadowColor
-        tmpRect.set(px(0.415f), py(beltY + 0.00f), px(0.475f), py(beltY + 0.055f))
-        canvas.drawRoundRect(tmpRect, boxW * 0.01f, boxW * 0.01f, paint)
+        tmpRect.set(px(0.42f), py(beltY - 0.004f), px(0.48f), py(beltY + 0.052f))
+        canvas.drawRoundRect(tmpRect, boxW * 0.012f, boxW * 0.012f, paint)
+        linePaint.color = ColorUtils.setAlphaComponent(paintColor.highlightColor, 150)
+        linePaint.strokeWidth = 1.4f
+        canvas.drawLine(px(0.425f), py(beltY + 0.004f), px(0.475f), py(beltY + 0.004f), linePaint)
 
-        // Sculpted Front Grille (generic horizontal chrome bars — NO trademarked emblem!)
+        // Front Grille (clean horizontal chrome slats — zero trademarked logos)
         val grille = Path().apply {
-            moveTo(px(0.61f), py(hoodY + 0.105f))
-            lineTo(px(0.84f), py(hoodY + 0.085f))
-            lineTo(px(0.82f), py(hoodY + 0.165f))
-            lineTo(px(0.63f), py(hoodY + 0.175f))
+            moveTo(px(0.67f), py(hoodY + 0.102f))
+            lineTo(px(0.88f), py(hoodY + 0.082f))
+            lineTo(px(0.86f), py(hoodY + 0.165f))
+            lineTo(px(0.69f), py(hoodY + 0.175f))
             close()
         }
-        paint.color = Color.parseColor("#07090D")
+        paint.color = Color.parseColor("#06080B")
         canvas.drawPath(grille, paint)
-        linePaint.color = Color.parseColor("#7E8A9C")
-        linePaint.strokeWidth = maxOf(1.2f, boxW * 0.0022f)
-        canvas.drawLine(px(0.635f), py(hoodY + 0.125f), px(0.825f), py(hoodY + 0.108f), linePaint)
-        canvas.drawLine(px(0.642f), py(hoodY + 0.150f), px(0.815f), py(hoodY + 0.135f), linePaint)
+        linePaint.color = Color.parseColor("#94A3B8")
+        linePaint.strokeWidth = maxOf(1.4f, boxW * 0.0024f)
+        canvas.drawLine(px(0.695f), py(hoodY + 0.123f), px(0.865f), py(hoodY + 0.105f), linePaint)
+        canvas.drawLine(px(0.702f), py(hoodY + 0.148f), px(0.855f), py(hoodY + 0.132f), linePaint)
 
-        // Lower intake & skid-plate accent
+        // Lower bumper intake & accent chin splitter
         val lowerIntake = Path().apply {
-            moveTo(px(0.63f), py(hoodY + 0.215f))
-            lineTo(px(0.83f), py(hoodY + 0.195f))
-            lineTo(px(0.81f), py(skirtY - 0.005f))
-            lineTo(px(0.62f), py(skirtY + 0.01f))
+            moveTo(px(0.69f), py(hoodY + 0.220f))
+            lineTo(px(0.875f), py(hoodY + 0.198f))
+            lineTo(px(0.858f), py(skirtY - 0.006f))
+            lineTo(px(0.68f), py(skirtY + 0.010f))
             close()
         }
-        paint.color = Color.parseColor("#090B0F")
+        paint.color = Color.parseColor("#080A0E")
         canvas.drawPath(lowerIntake, paint)
-        linePaint.color = ColorUtils.setAlphaComponent(accentColor, 150)
-        linePaint.strokeWidth = maxOf(1.6f, boxW * 0.003f)
-        canvas.drawLine(px(0.62f), py(skirtY + 0.018f), px(0.82f), py(skirtY + 0.002f), linePaint)
+        linePaint.color = ColorUtils.setAlphaComponent(accentColor, 185)
+        linePaint.strokeWidth = maxOf(1.8f, boxW * 0.0032f)
+        canvas.drawLine(px(0.67f), py(skirtY + 0.022f), px(0.87f), py(skirtY + 0.003f), linePaint)
 
-        // Crisp Generic Front License Plate (editable text!)
+        // Editable Front License Plate
         val plateRect = Path().apply {
-            moveTo(px(0.675f), py(hoodY + 0.176f))
-            lineTo(px(0.805f), py(hoodY + 0.163f))
-            lineTo(px(0.802f), py(hoodY + 0.207f))
-            lineTo(px(0.672f), py(hoodY + 0.220f))
+            moveTo(px(0.728f), py(hoodY + 0.177f))
+            lineTo(px(0.852f), py(hoodY + 0.163f))
+            lineTo(px(0.849f), py(hoodY + 0.210f))
+            lineTo(px(0.725f), py(hoodY + 0.224f))
             close()
         }
-        paint.color = Color.parseColor("#ECEFF4")
+        paint.color = Color.parseColor("#EEF2F6")
         canvas.drawPath(plateRect, paint)
         linePaint.color = Color.parseColor("#1E293B")
         linePaint.strokeWidth = 1.2f
         canvas.drawPath(plateRect, linePaint)
 
         canvas.save()
-        canvas.translate(px(0.738f), py(hoodY + 0.195f))
-        canvas.rotate(-5.2f)
+        canvas.translate(px(0.788f), py(hoodY + 0.197f))
+        canvas.rotate(-5.5f)
         paint.color = Color.parseColor("#0F172A")
         paint.textAlign = Paint.Align.CENTER
         paint.isFakeBoldText = true
-        paint.textSize = maxOf(9f, boxW * 0.0165f)
+        paint.textSize = maxOf(8.5f, boxW * 0.0155f)
         canvas.drawText(plateText.ifBlank { "DRIVEDECK" }.uppercase().take(12), 0f, paint.textSize * 0.34f, paint)
         paint.isFakeBoldText = false
         canvas.restore()
 
-        // Headlight housings & sharp LED DRL signature blades
-        drawHeadlightHousing(canvas, px(0.51f), py(hoodY + 0.098f), px(0.62f), py(hoodY + 0.118f), px(0.58f), py(hoodY + 0.15f))
-        drawHeadlightHousing(canvas, px(0.835f), py(hoodY + 0.088f), px(0.885f), py(hoodY + 0.105f), px(0.862f), py(hoodY + 0.135f))
+        // Headlight housings & LED DRL blades
+        drawHeadlightHousing(canvas, px(0.57f), py(hoodY + 0.095f), px(0.68f), py(hoodY + 0.115f), px(0.64f), py(hoodY + 0.148f))
+        drawHeadlightHousing(canvas, px(0.875f), py(hoodY + 0.088f), px(0.916f), py(hoodY + 0.105f), px(0.896f), py(hoodY + 0.135f))
 
-        // Lower fog / DRL teardrop accents
-        linePaint.color = if (headlightAlpha > 0.1f) Color.WHITE else ColorUtils.setAlphaComponent(Color.WHITE, 120)
-        linePaint.strokeWidth = maxOf(2f, boxW * 0.0042f)
+        // Vertical boomerang DRL signature blades
+        linePaint.color = if (headlightAlpha > 0.1f) Color.WHITE else ColorUtils.setAlphaComponent(Color.WHITE, 145)
+        linePaint.strokeWidth = maxOf(2.2f, boxW * 0.0044f)
         linePaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(px(0.555f), py(hoodY + 0.132f), px(0.575f), py(hoodY + 0.215f), linePaint)
-        canvas.drawLine(px(0.865f), py(hoodY + 0.125f), px(0.858f), py(hoodY + 0.190f), linePaint)
+        canvas.drawLine(px(0.618f), py(hoodY + 0.132f), px(0.638f), py(hoodY + 0.218f), linePaint)
+        canvas.drawLine(px(0.898f), py(hoodY + 0.125f), px(0.892f), py(hoodY + 0.192f), linePaint)
 
-        // Subtle dark SUV wheel arch cladding
-        if (bodyStyle == CarBodyStyle.COMPACT_SUV || bodyStyle == CarBodyStyle.FULL_SUV || bodyStyle == CarBodyStyle.COUPE_CROSSOVER) {
-            paint.color = Color.parseColor("#0D1015")
-            canvas.drawCircle(px(0.24f), py(0.71f), boxW * 0.082f, paint)
-            canvas.drawCircle(px(0.52f), py(0.74f), boxW * 0.094f, paint)
-        }
+        // Wheel arch wells & cladding
+        val archColor = Color.parseColor("#090C11")
+        paint.color = archColor
+        val wellRx = boxW * (wheelRx * 1.18f)
+        val wellRy = boxH * (wheelRy * 1.16f)
+        tmpRect.set(px(rearWx) - wellRx, py(0.715f) - wellRy, px(rearWx) + wellRx, py(0.715f) + wellRy)
+        canvas.drawOval(tmpRect, paint)
+        tmpRect.set(px(frontWx) - wellRx, py(0.730f) - wellRy, px(frontWx) + wellRx, py(0.730f) + wellRy)
+        canvas.drawOval(tmpRect, paint)
 
-        // Near-side Rear & Front Wheels with customizable rim finishes
-        drawWheel(canvas, px(0.24f), py(0.71f), boxW * 0.068f, boxH * 0.155f, isFront = false)
-        drawWheel(canvas, px(0.52f), py(0.74f), boxW * 0.078f, boxH * 0.175f, isFront = true)
+        // Near-side Rear & Front Wheels
+        drawWheel(canvas, px(rearWx), py(0.718f), boxW * wheelRx, boxH * wheelRy, isFront = false)
+        drawWheel(canvas, px(frontWx), py(0.732f), boxW * (wheelRx * 1.07f), boxH * (wheelRy * 1.07f), isFront = true)
 
-        // Side rocker cladding line
+        // Side rocker cladding connecting wheel arches
         paint.color = Color.parseColor("#0A0D12")
-        canvas.drawRect(px(0.29f), py(0.715f), px(0.45f), py(0.748f), paint)
+        canvas.drawRect(px(rearWx + wheelRx * 0.9f), py(0.715f), px(frontWx - wheelRx * 0.9f), py(0.748f), paint)
 
-        // Sharp door handle hints
-        linePaint.color = ColorUtils.setAlphaComponent(paintColor.highlightColor, 170)
+        // Door handles
+        linePaint.color = ColorUtils.setAlphaComponent(paintColor.highlightColor, 185)
         linePaint.strokeWidth = maxOf(1.6f, boxW * 0.003f)
-        canvas.drawLine(px(0.28f), py(0.515f), px(0.315f), py(0.510f), linePaint)
-        canvas.drawLine(px(0.37f), py(0.502f), px(0.408f), py(0.496f), linePaint)
+        canvas.drawLine(px(0.285f), py(0.502f), px(0.320f), py(0.496f), linePaint)
+        canvas.drawLine(px(0.395f), py(0.488f), px(0.432f), py(0.482f), linePaint)
     }
 
     private fun drawHeadlightHousing(
@@ -644,18 +684,25 @@ class CarStudioView @JvmOverloads constructor(
     }
 
     private fun defaultLeftHeadlight(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.56f, 0.56f)
-        CarBodyStyle.FULL_SUV -> GlowPoint(0.56f, 0.52f)
-        else -> GlowPoint(0.56f, 0.53f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.61f, 0.59f)
+        CarBodyStyle.FULL_SUV -> GlowPoint(0.61f, 0.54f)
+        else -> GlowPoint(0.61f, 0.56f)
     }
 
     private fun defaultRightHeadlight(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.84f, 0.55f)
-        else -> GlowPoint(0.84f, 0.50f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.87f, 0.59f)
+        else -> GlowPoint(0.87f, 0.535f)
     }
 
-    private fun defaultLeftIndicator(style: CarBodyStyle) = GlowPoint(0.52f, 0.57f)
-    private fun defaultRightIndicator(style: CarBodyStyle) = GlowPoint(0.86f, 0.53f)
+    private fun defaultLeftIndicator(style: CarBodyStyle) = when (style) {
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.58f, 0.61f)
+        else -> GlowPoint(0.58f, 0.59f)
+    }
+
+    private fun defaultRightIndicator(style: CarBodyStyle) = when (style) {
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.89f, 0.61f)
+        else -> GlowPoint(0.89f, 0.565f)
+    }
 
     override fun onDetachedFromWindow() {
         headlightAnimator?.cancel()

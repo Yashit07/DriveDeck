@@ -148,6 +148,7 @@ class VehicleSignalMonitor(
         }
     }
 
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
     fun start() {
         if (started) return
         started = true
@@ -176,8 +177,21 @@ class VehicleSignalMonitor(
             BLINKER_BROADCAST_ACTIONS.forEach { addAction(it) }
         }
         try {
-            context.registerReceiver(powerAndVendorReceiver, filter)
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                // Invoke registerReceiver(BroadcastReceiver, IntentFilter, int) with RECEIVER_EXPORTED (0x2)
+                // via reflection so compileSdk stays strictly 30 while Android 13+/14+ stays compliant.
+                val method = Context::class.java.getMethod(
+                    "registerReceiver",
+                    BroadcastReceiver::class.java,
+                    IntentFilter::class.java,
+                    Int::class.javaPrimitiveType
+                )
+                method.invoke(context, powerAndVendorReceiver, filter, 0x2)
+            } else {
+                context.registerReceiver(powerAndVendorReceiver, filter)
+            }
         } catch (_: Exception) {
+            runCatching { context.registerReceiver(powerAndVendorReceiver, filter) }
         }
 
         refreshHeadlightState()

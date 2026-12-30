@@ -77,32 +77,45 @@ class MiniHomePreviewView @JvmOverloads constructor(
         canvas.drawRoundRect(rightX + 10f, h * 0.80f, rightX + rightW * 0.68f, h * 0.80f + 4f, 2f, 2f, paint)
 
         // Centre area: clock, titles, car silhouette glow, pills
-        val centerL = dockW + 18f
-        val centerR = rightX - 12f
+        val centerL = dockW + 16f
+        val centerR = rightX - 10f
+        val centerW = (centerR - centerL).coerceAtLeast(40f)
         val centerM = (centerL + centerR) / 2f
 
+        // Clock (left) & SPORT pill (right) sized proportionally to centerW so they never overlap
         paint.color = Color.WHITE
         paint.textAlign = Paint.Align.LEFT
-        paint.textSize = h * 0.10f
+        paint.textSize = minOf(h * 0.072f, centerW * 0.145f)
         paint.isFakeBoldText = true
-        canvas.drawText("09:41", centerL, h * 0.16f, paint)
+        canvas.drawText("09:41", centerL, h * 0.15f, paint)
 
-        // SPORT pill
-        rect.set(centerM - 24f, h * 0.08f, centerM + 24f, h * 0.18f)
+        val pillHalfW = minOf(centerW * 0.19f, 28f)
+        val sportCx = centerR - pillHalfW - 4f
+        rect.set(sportCx - pillHalfW, h * 0.085f, sportCx + pillHalfW, h * 0.175f)
         paint.color = ColorUtils.setAlphaComponent(accent, 45)
-        canvas.drawRoundRect(rect, 12f, 12f, paint)
+        canvas.drawRoundRect(rect, 10f, 10f, paint)
         paint.color = accent
         paint.textAlign = Paint.Align.CENTER
-        paint.textSize = h * 0.055f
-        canvas.drawText("SPORT", centerM, h * 0.145f, paint)
+        paint.textSize = minOf(h * 0.042f, pillHalfW * 0.48f)
+        canvas.drawText("SPORT", sportCx, h * 0.143f, paint)
 
-        // Small line & title
+        // Small line & car title clipped safely within center column
+        canvas.save()
+        canvas.clipRect(centerL, h * 0.20f, centerR, h * 0.45f)
         paint.color = Color.parseColor("#9AA6B8")
-        paint.textSize = h * 0.055f
+        paint.textSize = minOf(h * 0.046f, centerW * 0.085f)
         canvas.drawText(smallLine.uppercase(), centerM, h * 0.28f, paint)
         paint.color = Color.WHITE
-        paint.textSize = h * 0.092f
-        canvas.drawText(carTitle.uppercase().take(18), centerM, h * 0.38f, paint)
+        val displayTitle = carTitle.uppercase().take(18)
+        var titleSize = minOf(h * 0.075f, centerW * 0.115f)
+        paint.textSize = titleSize
+        val measured = paint.measureText(displayTitle)
+        if (measured > centerW * 0.94f && measured > 0f) {
+            titleSize *= (centerW * 0.94f) / measured
+            paint.textSize = titleSize
+        }
+        canvas.drawText(displayTitle, centerM, h * 0.37f, paint)
+        canvas.restore()
 
         // Car studio silhouette representation
         val carW = (centerR - centerL) * 0.72f

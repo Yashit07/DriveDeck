@@ -3,7 +3,6 @@ package com.yashit.drivedeck
 import android.app.Application
 import android.os.Build
 import android.os.SystemClock
-import android.preference.PreferenceManager
 import com.yashit.drivedeck.core.AppRepository
 import com.yashit.drivedeck.core.AudioGreetingManager
 import com.yashit.drivedeck.core.LocationWeatherManager

@@ -141,7 +141,7 @@ class AudioGreetingManager(
         }
     }
 
-    fun playGoodbye(onNotice: ((String) -> Unit)? = null) {
+    fun playGoodbye() {
         if (checkPlaybackGuard() != null) return
         stop()
         val vol = (prefs.greetingVolume * 0.72f).coerceIn(0f, 1f)

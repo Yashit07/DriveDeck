@@ -182,7 +182,8 @@ object DiagnosticsBuilder {
                 actionId = "request_storage"
             ),
             DiagRow(
-                "songinfo", "Song-info permission", if (songInfoGranted) "Allowed" else "Not allowed",
+                "songinfo", "Song-info permission",
+                if (songInfoGranted) "Allowed • ${media.sourceLabel}" else "Not allowed",
                 if (songInfoGranted) DiagStatus.OK else DiagStatus.WARN,
                 if (songInfoGranted) "Reads active track title/artist/art from CarLetter & Bluetooth locally."
                 else "Without Notification Access, song title/art cannot be read (media buttons still work).",

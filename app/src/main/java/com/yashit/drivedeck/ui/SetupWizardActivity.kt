@@ -73,8 +73,8 @@ class SetupWizardActivity : AppCompatActivity() {
         app = DriveDeckApp.instance
         step = intent.getIntExtra("start_step", 0).coerceIn(0, 7)
         theme = ThemeManager.resolve(app.prefs, app.signals.state.value.headlightsOn)
-        UiHelpers.applyImmersiveMode(this)
         buildUi()
+        UiHelpers.applyImmersiveMode(this)
         renderStep()
     }
 

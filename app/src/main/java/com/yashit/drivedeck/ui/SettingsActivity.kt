@@ -47,8 +47,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = DriveDeckApp.instance
-        UiHelpers.applyImmersiveMode(this)
         rebuild()
+        UiHelpers.applyImmersiveMode(this)
     }
 
     private fun rebuild() {
@@ -300,7 +300,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun addToggleRow(parent: LinearLayout, label: String, value: Boolean, onToggle: (Boolean) -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            minHeight = UiHelpers.dp(this@SettingsActivity, 44)
+            minimumHeight = UiHelpers.dp(this@SettingsActivity, 44)
         }
         row.addView(TextView(this).apply {
             text = label; textSize = 13f; setTextColor(theme.textPrimary)

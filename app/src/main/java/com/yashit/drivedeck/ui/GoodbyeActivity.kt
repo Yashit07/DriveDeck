@@ -16,7 +16,6 @@ class GoodbyeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        UiHelpers.applyImmersiveMode(this)
         val app = DriveDeckApp.instance
         val theme = ThemeManager.resolve(app.prefs, headlightsOn = true)
 
@@ -54,6 +53,7 @@ class GoodbyeActivity : AppCompatActivity() {
         })
         root.addView(noticeTv)
         setContentView(root)
+        UiHelpers.applyImmersiveMode(this)
 
         val hold = intent.getBooleanExtra("hold", false)
         controller = WelcomeOverlayController(app, root, badge, car, textGroup, titleTv, subTv, noticeTv)

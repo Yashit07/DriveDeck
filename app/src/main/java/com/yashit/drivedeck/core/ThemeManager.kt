@@ -152,37 +152,42 @@ object ThemeManager {
 
     /**
      * Generates a hardware-accelerated ColorMatrixColorFilter that converts standard
-     * light OpenStreetMap tiles into a sleek dark/day cockpit map tinted with the active theme.
+     * light OpenStreetMap tiles into a sleek desaturated charcoal-obsidian (or clean day)
+     * cockpit map gently tinted with the active theme accent.
      */
     fun createMapTileFilter(theme: ResolvedTheme): ColorMatrixColorFilter {
         val rA = Color.red(theme.accent) / 255f
         val gA = Color.green(theme.accent) / 255f
         val bA = Color.blue(theme.accent) / 255f
 
-        val matrix = if (theme.isNight) {
-            // Invert OSM light map -> obsidian dark slate with subtle active-theme warmth/coolness
-            val baseR = -0.82f + (rA - 0.5f) * 0.08f
-            val baseG = -0.84f + (gA - 0.5f) * 0.08f
-            val baseB = -0.78f + (bA - 0.5f) * 0.10f
-            ColorMatrix(
+        val result = ColorMatrix()
+        if (theme.isNight) {
+            // 1. Desaturate almost completely so yellow/pink/green map areas become sleek neutral slate
+            val sat = ColorMatrix().apply { setSaturation(0.18f) }
+            // 2. Invert luminance smoothly into obsidian dark mode with subtle active-theme warmth/coolness
+            val invert = ColorMatrix(
                 floatArrayOf(
-                    baseR, 0f, 0f, 0f, 224f + rA * 10f,
-                    0f, baseG, 0f, 0f, 228f + gA * 8f,
-                    0f, 0f, baseB, 0f, 232f + bA * 14f,
+                    -0.84f, 0f, 0f, 0f, 212f + rA * 18f,
+                    0f, -0.84f, 0f, 0f, 212f + gA * 14f,
+                    0f, 0f, -0.84f, 0f, 216f + bA * 18f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
+            result.postConcat(sat)
+            result.postConcat(invert)
         } else {
-            // Crisp clean muted day map slightly tinted with accent
-            ColorMatrix(
+            val sat = ColorMatrix().apply { setSaturation(0.45f) }
+            val tint = ColorMatrix(
                 floatArrayOf(
-                    0.95f, 0f, 0f, 0f, rA * 6f,
-                    0f, 0.96f, 0f, 0f, gA * 5f,
-                    0f, 0f, 0.98f, 0f, bA * 7f,
+                    0.96f, 0f, 0f, 0f, rA * 8f,
+                    0f, 0.96f, 0f, 0f, gA * 6f,
+                    0f, 0f, 0.98f, 0f, bA * 8f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
+            result.postConcat(sat)
+            result.postConcat(tint)
         }
-        return ColorMatrixColorFilter(matrix)
+        return ColorMatrixColorFilter(result)
     }
 }

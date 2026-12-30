@@ -41,8 +41,8 @@ class DiagnosticsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         app = DriveDeckApp.instance
         theme = ThemeManager.resolve(app.prefs, app.signals.state.value.headlightsOn)
-        UiHelpers.applyImmersiveMode(this)
         buildUi()
+        UiHelpers.applyImmersiveMode(this)
         refresh()
     }
 

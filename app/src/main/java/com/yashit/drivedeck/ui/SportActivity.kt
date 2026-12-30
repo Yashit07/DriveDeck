@@ -63,9 +63,9 @@ class SportActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         app = DriveDeckApp.instance
         theme = ThemeManager.resolve(app.prefs, app.signals.state.value.headlightsOn)
-        UiHelpers.applyImmersiveMode(this)
         UiHelpers.applyWindowDim(this, app.prefs.screenDimLevel)
         buildUi()
+        UiHelpers.applyImmersiveMode(this)
         renderBestTimes()
         lifecycleScope.launch {
             app.obd.snapshot.collectLatest { updateTelemetry() }

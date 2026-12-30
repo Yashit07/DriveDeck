@@ -157,9 +157,14 @@ class WelcomeOverlayController(
                     handler.postDelayed({ finish() }, (3600 * factor).toLong())
                 }
             }
+            Unit
         }
 
-        if (delayMs > 0L) handler.postDelayed({ if (active) startSeq() }, delayMs) else startSeq()
+        if (delayMs > 0L) {
+            handler.postDelayed({ if (active) startSeq() }, delayMs)
+        } else {
+            startSeq()
+        }
     }
 
     fun playGoodbye(

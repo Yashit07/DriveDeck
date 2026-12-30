@@ -57,9 +57,9 @@ class EngineActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         app = DriveDeckApp.instance
         theme = ThemeManager.resolve(app.prefs, app.signals.state.value.headlightsOn)
-        UiHelpers.applyImmersiveMode(this)
         UiHelpers.applyWindowDim(this, app.prefs.screenDimLevel)
         buildUi()
+        UiHelpers.applyImmersiveMode(this)
 
         if (BuildConfig.DEBUG && intent.getBooleanExtra("sim_obd", false)) {
             val overheat = intent.getBooleanExtra("sim_overheat", false)
