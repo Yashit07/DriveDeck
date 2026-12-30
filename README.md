@@ -33,7 +33,21 @@ Network is used **only** for features you keep enabled:
 - `https://tile.openstreetmap.org` — live OpenStreetMap tiles inside the Home map card (no Google Play Services; gracefully falls back to `OfflineMapGridView` radar grid when offline/disabled).
 - `https://nominatim.openstreetmap.org` — reverse-geocoded street label (optional, cached, graceful fallback).
 - `https://api.open-meteo.com` — outside temperature & weather condition (optional, no API key/account, cached, graceful `Offline` state).
+- `https://api.github.com/repos/Yashit07/DriveDeck/releases/latest` — free, tokenless in-app self-updater check (on launch & every 6 hours when online; can be toggled off in Settings).
 - **One-time local LAN HTTP server (`http://<lan-ip>:<port>/upload/<random-token>`)** — runs **strictly while the QR Upload screen is open**, expires after 1 upload or 5 minutes, zero cloud.
+
+---
+
+## In-App Self-Updater (Added in v1.1.0)
+
+DriveDeck checks public GitHub Releases (`Yashit07/DriveDeck`) with **no auth token or account**:
+- Checks on launch and once every 6 hours while running (only when online and Auto-Check is enabled).
+- When a newer `vX.Y.Z` tag is published, shows a small non-blocking **`Update available`** pill on Home (hidden while driving; respects Driving Lock).
+- Tapping shows version, release notes, APK size, and **Install / Later**. Never auto-installs without your tap.
+- Downloads the `.apk` asset into app cache with a progress bar, verifies exact byte size against GitHub metadata, checks `Install unknown apps` permission for DriveDeck only (with a one-time walkthrough if needed), and launches the system installer via `FileProvider`.
+- Same signing key preserves all settings, photo, custom audio, layout, and logs. After updating, Home displays a one-time **`Updated to vX.Y.Z`** pill.
+- Settings → **Updates** shows current version, auto-check toggle, last-checked time, and **Check for updates now**. Diagnostics includes an **Updates** row.
+- See [RELEASE.md](RELEASE.md) for how to publish future releases.
 
 Safety guarantees:
 - **NO** Accessibility Service, **NO** Device Admin, **NO** `SYSTEM_ALERT_WINDOW` ("draw over other apps" overlay), **NO** background microphone (`RECORD_AUDIO` requested **only** if you tap Live Mic Beat inside the Music screen and stopped immediately on exit), **NO** root, **NO** Play Protect disabling.

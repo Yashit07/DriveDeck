@@ -247,6 +247,18 @@ object DiagnosticsBuilder {
                 DiagStatus.OK,
                 "Shows whether imported media files exist on disk.",
                 "If an imported file is deleted or corrupt, DriveDeck degrades gracefully to built-in car art and warm chime."
+            ),
+            DiagRow(
+                "updates", "Updates (GitHub Releases)",
+                "Current v${app.updates.currentInstalledVersion()} • Latest seen: ${app.updates.state.value.latestTagSeen ?: "none"} • ${app.updates.state.value.lastResultMessage} (${app.updates.formatLastChecked()})",
+                when {
+                    app.updates.state.value.availableRelease != null -> DiagStatus.INFO
+                    app.updates.state.value.lastError != null -> DiagStatus.WARN
+                    else -> DiagStatus.OK
+                },
+                "Checks public https://api.github.com/repos/Yashit07/DriveDeck/releases/latest on launch and every 6 hours when online (no auth token).",
+                "Tap Check Updates to run a manual check. Updates never auto-install without your confirmation and preserve all settings/photo/layout.",
+                actionId = "check_updates"
             )
         )
     }

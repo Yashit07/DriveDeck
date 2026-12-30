@@ -115,6 +115,7 @@ class DiagnosticsActivity : AppCompatActivity() {
             "request_location" -> "Request Location"
             "open_songinfo" -> "Notification Access"
             "test_tts" -> "Test TTS"
+            "check_updates" -> "Check Updates"
             else -> null
         }
         val msg = "${row.value}\n\nCause:\n${row.cause}\n\nFix / Note:\n${row.fix}"
@@ -138,6 +139,17 @@ class DiagnosticsActivity : AppCompatActivity() {
             "test_tts" -> app.audio.ensureTtsInitialized { _, m ->
                 runOnUiThread {
                     Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+                    refresh()
+                }
+            }
+            "check_updates" -> app.updates.checkForUpdates(manual = true) { st ->
+                runOnUiThread {
+                    val rel = st.availableRelease
+                    if (rel != null) {
+                        app.updates.showUpdateDialog(this, theme, rel)
+                    } else {
+                        Toast.makeText(this, st.lastResultMessage, Toast.LENGTH_LONG).show()
+                    }
                     refresh()
                 }
             }

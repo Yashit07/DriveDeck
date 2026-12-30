@@ -8,6 +8,7 @@ import com.yashit.drivedeck.core.AudioGreetingManager
 import com.yashit.drivedeck.core.LocationWeatherManager
 import com.yashit.drivedeck.core.MediaControllerHub
 import com.yashit.drivedeck.core.ObdManager
+import com.yashit.drivedeck.core.UpdateManager
 import com.yashit.drivedeck.core.VehicleSignalMonitor
 import com.yashit.drivedeck.data.PrefsStore
 import org.osmdroid.config.Configuration
@@ -33,6 +34,8 @@ class DriveDeckApp : Application() {
         private set
     lateinit var apps: AppRepository
         private set
+    lateinit var updates: UpdateManager
+        private set
 
     var processStartElapsedMs: Long = 0L
         private set
@@ -49,6 +52,7 @@ class DriveDeckApp : Application() {
         locationWeather = LocationWeatherManager(this, prefs)
         obd = ObdManager(this, prefs)
         apps = AppRepository(this, prefs)
+        updates = UpdateManager(this, prefs)
 
         // Configure osmdroid cache strictly in app-private storage (zero storage permission needed)
         try {
@@ -68,6 +72,7 @@ class DriveDeckApp : Application() {
 
         // Start passive signal observation (no background services, no overlays, no mic)
         signals.start()
+        updates.startPeriodicChecks()
         if (prefs.obdAutoReconnect && !prefs.obdLastAddress.isNullOrBlank()) {
             obd.autoConnectIfConfigured()
         }

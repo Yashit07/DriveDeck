@@ -212,7 +212,46 @@ class SettingsActivity : AppCompatActivity() {
             addToggleRow(it, "OBD auto-reconnect on startup", prefs.obdAutoReconnect) { prefs.obdAutoReconnect = it; rebuild() }
         }
 
-        // 7. Backup, Restore & Separate Resets
+        // 7. Updates (GitHub Releases — no account / no token)
+        addCard("Updates (GitHub Releases)") {
+            val upd = app.updates.state.value
+            val statusTv = TextView(this).apply {
+                text = "Current: v${app.updates.currentInstalledVersion()} (code ${BuildConfig.VERSION_CODE})\n" +
+                    "Last checked: ${app.updates.formatLastChecked()}\n" +
+                    "Status: ${upd.lastResultMessage}"
+                textSize = 12f; setTextColor(theme.textSecondary)
+                setLineSpacing(UiHelpers.dp(this@SettingsActivity, 3).toFloat(), 1f)
+                setPadding(0, 0, 0, UiHelpers.dp(this@SettingsActivity, 6))
+            }
+            it.addView(statusTv)
+            addToggleRow(it, "Auto-check every 6 hours (Wi-Fi / hotspot)", prefs.autoUpdateCheckEnabled) { enabled ->
+                prefs.autoUpdateCheckEnabled = enabled
+                if (enabled) app.updates.startPeriodicChecks() else app.updates.stopPeriodicChecks()
+                rebuild()
+            }
+            addChipRow(it, listOf("Check for updates now" to true)) {
+                app.updates.checkForUpdates(manual = true) { st ->
+                    runOnUiThread {
+                        val rel = st.availableRelease
+                        if (rel != null) {
+                            app.updates.showUpdateDialog(this@SettingsActivity, theme, rel)
+                        } else if (st.lastError != null) {
+                            UiHelpers.showStyledConfirm(
+                                this@SettingsActivity, theme,
+                                "Update Check Failed",
+                                st.lastError,
+                                "Retry", "Close"
+                            ) { app.updates.checkForUpdates(manual = true) }
+                        } else {
+                            Toast.makeText(this@SettingsActivity, st.lastResultMessage, Toast.LENGTH_LONG).show()
+                        }
+                        rebuild()
+                    }
+                }
+            }
+        }
+
+        // 8. Backup, Restore & Separate Resets
         addCard("Backup, Restore & Safe Reset") {
             addChipRow(it, listOf("Export Settings JSON" to false, "Import Backup JSON" to false)) { idx ->
                 if (idx == 0) {
@@ -247,6 +286,7 @@ class SettingsActivity : AppCompatActivity() {
                     "• https://tile.openstreetmap.org — map card tiles (no Google Play Services)\n" +
                     "• https://nominatim.openstreetmap.org — street label lookup\n" +
                     "• https://api.open-meteo.com — outside temperature & condition\n" +
+                    "• https://api.github.com/repos/Yashit07/DriveDeck/releases/latest — optional update check (no auth token)\n" +
                     "• Local LAN only (while QR Upload screen is open) — phone photo/audio upload"
                 textSize = 12f; setTextColor(theme.textSecondary)
                 setLineSpacing(UiHelpers.dp(this@SettingsActivity, 3).toFloat(), 1f)

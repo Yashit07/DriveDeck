@@ -156,6 +156,37 @@ class HomeActivity : AppCompatActivity() {
                     welcomeTriggeredThisSession = true
                     app.obd.connectSimulatedForTest(FakeElm327Source())
                 }
+                "update_available" -> {
+                    welcomeTriggeredThisSession = true
+                    app.updates.simulateUpdateForDebug()
+                }
+                "update_dialog" -> {
+                    welcomeTriggeredThisSession = true
+                    app.updates.simulateUpdateForDebug()
+                    app.updates.state.value.availableRelease?.let { rel ->
+                        window.decorView.post {
+                            app.updates.showUpdateDialog(this, theme, rel)
+                        }
+                    }
+                }
+                "update_offline" -> {
+                    welcomeTriggeredThisSession = true
+                    app.updates.simulateOfflineForDebug()
+                    window.decorView.post {
+                        Toast.makeText(this, app.updates.state.value.lastError ?: "Offline", Toast.LENGTH_LONG).show()
+                    }
+                }
+                "update_malformed" -> {
+                    welcomeTriggeredThisSession = true
+                    val st = app.updates.processRawResponseForTest("{not valid json!!!")
+                    window.decorView.post {
+                        Toast.makeText(this, st.lastError ?: "Malformed JSON", Toast.LENGTH_LONG).show()
+                    }
+                }
+                "updated_banner" -> {
+                    welcomeTriggeredThisSession = true
+                    app.updates.simulateJustUpdatedForDebug(app.updates.currentInstalledVersion())
+                }
                 "clear_sim" -> {
                     welcomeTriggeredThisSession = true
                     app.signals.setSimulatedHeadlight(null)
@@ -208,6 +239,16 @@ class HomeActivity : AppCompatActivity() {
     private fun setupClicks() {
         binding.btnSportPill.setOnClickListener {
             startActivity(Intent(this, SportActivity::class.java))
+        }
+        binding.btnUpdatePill.setOnClickListener {
+            val rel = app.updates.state.value.availableRelease ?: return@setOnClickListener
+            UiHelpers.guardParkedAction(this, theme, "App Update") {
+                app.updates.showUpdateDialog(this, theme, rel)
+            }
+        }
+        binding.btnUpdatedNote.setOnClickListener {
+            app.updates.dismissUpdatedBanner()
+            binding.btnUpdatedNote.visibility = View.GONE
         }
         binding.btnHeadlightToggle.setOnClickListener {
             // Cycle manual headlight state cleanly if in Manual, otherwise explain live link & offer toggle
@@ -333,8 +374,29 @@ class HomeActivity : AppCompatActivity() {
         lifecycleScope.launch {
             app.obd.snapshot.collectLatest {
                 updatePillsValues()
+                updateUpdatePillVisibility()
             }
         }
+        lifecycleScope.launch {
+            app.updates.state.collectLatest { upd ->
+                updateUpdatePillVisibility()
+                val noteVer = upd.justUpdatedToVersion
+                if (!noteVer.isNullOrBlank()) {
+                    binding.btnUpdatedNote.text = "Updated to v$noteVer • Tap to dismiss"
+                    binding.btnUpdatedNote.visibility = View.VISIBLE
+                } else {
+                    binding.btnUpdatedNote.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    private fun updateUpdatePillVisibility() {
+        val rel = app.updates.state.value.availableRelease
+        val gpsSpeed = app.locationWeather.currentSpeedKmh() ?: 0f
+        val obdSpeed = (app.obd.snapshot.value.speedKmh ?: 0).toFloat()
+        val driving = app.prefs.drivingLockEnabled && maxOf(gpsSpeed, obdSpeed) >= 5f
+        binding.btnUpdatePill.visibility = if (rel != null && !driving) View.VISIBLE else View.GONE
     }
 
     private fun applyThemeAndContent() {
@@ -409,6 +471,16 @@ class HomeActivity : AppCompatActivity() {
             t.accentSoft, t.accentGlow, t.accent, 2, rPill
         )
         binding.btnSportPill.setTextColor(t.accentGlow)
+
+        // Update available pill & one-time updated note
+        binding.btnUpdatePill.background = ThemeManager.rippleButton(
+            t.accent, t.accentGlow, Color.TRANSPARENT, 0, rPill
+        )
+        binding.btnUpdatePill.setTextColor(t.onAccent)
+        binding.btnUpdatedNote.background = ThemeManager.rippleButton(
+            t.surfaceElevated, t.ok, t.ok, 1, rPill
+        )
+        binding.btnUpdatedNote.setTextColor(t.ok)
 
         // Finish setup chip
         binding.btnFinishSetupChip.background = ThemeManager.rippleButton(

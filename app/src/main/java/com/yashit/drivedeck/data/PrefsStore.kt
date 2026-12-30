@@ -422,6 +422,43 @@ class PrefsStore(private val context: Context) {
         get() = sp.getFloat("cached_weather_temp", Float.NaN)
         set(v) = sp.edit().putFloat("cached_weather_temp", v).apply()
 
+    // In-app GitHub Releases updater preferences & cache
+    var autoUpdateCheckEnabled: Boolean
+        get() = sp.getBoolean("auto_update_check_enabled", true)
+        set(v) = sp.edit().putBoolean("auto_update_check_enabled", v).apply()
+
+    var lastUpdateCheckMs: Long
+        get() = sp.getLong("last_update_check_ms", 0L)
+        set(v) = sp.edit().putLong("last_update_check_ms", v).apply()
+
+    var lastUpdateLatestTag: String?
+        get() = sp.getString("last_update_latest_tag", null)
+        set(v) = sp.edit().putString("last_update_latest_tag", v).apply()
+
+    var lastUpdateNotes: String?
+        get() = sp.getString("last_update_notes", null)
+        set(v) = sp.edit().putString("last_update_notes", v).apply()
+
+    var lastUpdateApkUrl: String?
+        get() = sp.getString("last_update_apk_url", null)
+        set(v) = sp.edit().putString("last_update_apk_url", v).apply()
+
+    var lastUpdateApkName: String
+        get() = sp.getString("last_update_apk_name", "app-release.apk") ?: "app-release.apk"
+        set(v) = sp.edit().putString("last_update_apk_name", v).apply()
+
+    var lastUpdateApkSizeBytes: Long
+        get() = sp.getLong("last_update_apk_size", 0L)
+        set(v) = sp.edit().putLong("last_update_apk_size", v).apply()
+
+    var lastUpdateStatusText: String
+        get() = sp.getString("last_update_status_text", "") ?: ""
+        set(v) = sp.edit().putString("last_update_status_text", v).apply()
+
+    var lastSeenInstalledVersionName: String?
+        get() = sp.getString("last_seen_installed_version", null)
+        set(v) = sp.edit().putString("last_seen_installed_version", v).apply()
+
     var cachedWeatherCond: String
         get() = sp.getString("cached_weather_cond", "") ?: ""
         set(v) = sp.edit().putString("cached_weather_cond", v).apply()
