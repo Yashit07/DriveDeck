@@ -82,22 +82,12 @@ class MiniHomePreviewView @JvmOverloads constructor(
         val centerW = (centerR - centerL).coerceAtLeast(40f)
         val centerM = (centerL + centerR) / 2f
 
-        // Clock (left) & SPORT pill (right) sized proportionally to centerW so they never overlap
+        // Clock (left) & CarPlay/AA badge (right) inside center column
         paint.color = Color.WHITE
         paint.textAlign = Paint.Align.LEFT
         paint.textSize = minOf(h * 0.072f, centerW * 0.145f)
         paint.isFakeBoldText = true
-        canvas.drawText("09:41", centerL, h * 0.15f, paint)
-
-        val pillHalfW = minOf(centerW * 0.19f, 28f)
-        val sportCx = centerR - pillHalfW - 4f
-        rect.set(sportCx - pillHalfW, h * 0.085f, sportCx + pillHalfW, h * 0.175f)
-        paint.color = ColorUtils.setAlphaComponent(accent, 45)
-        canvas.drawRoundRect(rect, 10f, 10f, paint)
-        paint.color = accent
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = minOf(h * 0.042f, pillHalfW * 0.48f)
-        canvas.drawText("SPORT", sportCx, h * 0.143f, paint)
+        canvas.drawText("05:23", centerL, h * 0.15f, paint)
 
         // Small line & car title clipped safely within center column
         canvas.save()

@@ -77,6 +77,32 @@ class CarStudioView @JvmOverloads constructor(
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tmpPath = Path()
     private val tmpRect = RectF()
+    private val activeContentRect = RectF()
+
+    private fun computePhotoRect(bmp: Bitmap, w: Float, h: Float): RectF {
+        // Fit width generously (no tiny letterbox shrink, no aspect distortion).
+        val fitW = w / bmp.width.toFloat()
+        val maxFitH = (h * 1.24f) / bmp.height.toFloat()
+        val scale = minOf(fitW, maxFitH)
+        val dw = bmp.width * scale
+        val dh = bmp.height * scale
+        val left = (w - dw) / 2f
+        val top = (h - dh) / 2f
+        return RectF(left, top, left + dw, top + dh)
+    }
+
+    private fun computeBuiltInRect(w: Float, h: Float): RectF {
+        val boxW = minOf(w * 0.98f, h * 2.08f)
+        val boxH = boxW * 0.48f
+        val ox = (w - boxW) / 2f
+        val oy = (h - boxH) / 2f + h * 0.03f
+        return RectF(ox, oy, ox + boxW, oy + boxH)
+    }
+
+    private fun getActiveRect(w: Float, h: Float): RectF {
+        val edited = if (useCustomPhoto) editedCustomBitmap else null
+        return if (edited != null) computePhotoRect(edited, w, h) else computeBuiltInRect(w, h)
+    }
 
     fun setCustomPhotoPath(path: String?) {
         if (path == customPhotoPathLoaded && rawCustomBitmap != null) return
@@ -129,8 +155,10 @@ class CarStudioView @JvmOverloads constructor(
             performClick()
         }
         if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
-            val nx = (event.x / width.coerceAtLeast(1)).coerceIn(0.05f, 0.95f)
-            val ny = (event.y / height.coerceAtLeast(1)).coerceIn(0.10f, 0.90f)
+            // Map touch directly into displayed photo/car bounds — never raw view bounds
+            val rect = getActiveRect(width.toFloat(), height.toFloat())
+            val nx = ((event.x - rect.left) / rect.width().coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val ny = ((event.y - rect.top) / rect.height().coerceAtLeast(1f)).coerceIn(0f, 1f)
             val pt = GlowPoint(nx, ny)
             editConfig = when (target) {
                 "lh" -> editConfig.copy(leftHeadlight = pt)
@@ -152,99 +180,90 @@ class CarStudioView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 4f || h <= 4f) return
 
-        // 1. Subtle studio ambient radial glow behind car tinted by active colour theme
-        val studioGlowAlpha = if (isNightSurface) 62 else 28
+        // 1. Subtle deep-navy studio ambient halo (no red/purple wash!)
+        val haloColor = if (isNightSurface) Color.parseColor("#2B3B66") else Color.parseColor("#DCE6F5")
+        val studioGlowAlpha = if (isNightSurface) 95 else 55
         paint.shader = RadialGradient(
-            w * 0.50f, h * 0.56f, w * 0.46f,
+            w * 0.50f, h * 0.54f, maxOf(w, h) * 0.52f,
             intArrayOf(
-                ColorUtils.setAlphaComponent(accentColor, studioGlowAlpha),
-                ColorUtils.setAlphaComponent(accentColor, studioGlowAlpha / 4),
+                ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha),
+                ColorUtils.setAlphaComponent(haloColor, studioGlowAlpha / 3),
                 Color.TRANSPARENT
             ),
-            floatArrayOf(0f, 0.48f, 1f),
+            floatArrayOf(0f, 0.52f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
 
-        // 2. Floor sheen horizon line
-        val floorY = h * 0.78f
-        paint.shader = LinearGradient(
-            0f, floorY - h * 0.04f, 0f, h,
-            intArrayOf(
-                Color.TRANSPARENT,
-                ColorUtils.setAlphaComponent(if (isNightSurface) Color.WHITE else Color.BLACK, 18),
-                Color.TRANSPARENT
-            ),
-            floatArrayOf(0f, 0.25f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(w * 0.04f, floorY - h * 0.04f, w * 0.96f, h, paint)
-        paint.shader = null
-
         val edited = if (useCustomPhoto) editedCustomBitmap else null
         if (edited != null) {
-            drawCustomPhotoCar(canvas, edited, w, h)
+            activeContentRect.set(computePhotoRect(edited, w, h))
+            drawCustomPhotoCar(canvas, edited, activeContentRect, w, h)
         } else {
-            drawBuiltInCar(canvas, w, h)
+            activeContentRect.set(computeBuiltInRect(w, h))
+            drawBuiltInCar(canvas, activeContentRect)
         }
 
-        // 3. Headlight volumetric beam + crisp core glow overlays
+        // 2. Map normalized glow points directly against displayed photo/car bounds (activeContentRect)
         val lhPt = if (edited != null) editConfig.leftHeadlight else defaultLeftHeadlight(bodyStyle)
         val rhPt = if (edited != null) editConfig.rightHeadlight else defaultRightHeadlight(bodyStyle)
         val liPt = if (edited != null) editConfig.leftIndicator else defaultLeftIndicator(bodyStyle)
         val riPt = if (edited != null) editConfig.rightIndicator else defaultRightIndicator(bodyStyle)
 
+        val lhX = activeContentRect.left + lhPt.x * activeContentRect.width()
+        val lhY = activeContentRect.top + lhPt.y * activeContentRect.height()
+        val rhX = activeContentRect.left + rhPt.x * activeContentRect.width()
+        val rhY = activeContentRect.top + rhPt.y * activeContentRect.height()
+        val liX = activeContentRect.left + liPt.x * activeContentRect.width()
+        val liY = activeContentRect.top + liPt.y * activeContentRect.height()
+        val riX = activeContentRect.left + riPt.x * activeContentRect.width()
+        val riY = activeContentRect.top + riPt.y * activeContentRect.height()
+
+        // 3. Realistic soft headlight bloom + elliptical ground light pool (no cartoon beam cones!)
         if (headlightAlpha > 0.01f) {
-            drawHeadlightBeam(canvas, lhPt.x * w, lhPt.y * h, w, h, headlightAlpha, isNear = true)
-            drawHeadlightBeam(canvas, rhPt.x * w, rhPt.y * h, w, h, headlightAlpha, isNear = false)
+            drawGroundLightPool(canvas, activeContentRect, headlightAlpha)
+            drawHeadlightBloom(canvas, lhX, lhY, activeContentRect.width(), headlightAlpha, isNear = true)
+            drawHeadlightBloom(canvas, rhX, rhY, activeContentRect.width(), headlightAlpha, isNear = false)
         }
 
         // 4. Amber indicator glow overlays (Welcome / Goodbye / Demo toggle / passive signal)
         if (leftBlinkerOn) {
-            drawIndicatorGlow(canvas, liPt.x * w, liPt.y * h, w * 0.055f)
+            drawIndicatorGlow(canvas, liX, liY, activeContentRect.width() * 0.048f)
         }
         if (rightBlinkerOn) {
-            drawIndicatorGlow(canvas, riPt.x * w, riPt.y * h, w * 0.046f)
+            drawIndicatorGlow(canvas, riX, riY, activeContentRect.width() * 0.040f)
         }
 
         // 5. Calibration crosshair guides when user is tapping headlight/indicator positions
         if (calibrationTarget != null) {
-            drawCalibrationMarker(canvas, lhPt.x * w, lhPt.y * h, "L HL", calibrationTarget == "lh", Color.WHITE)
-            drawCalibrationMarker(canvas, rhPt.x * w, rhPt.y * h, "R HL", calibrationTarget == "rh", Color.WHITE)
-            drawCalibrationMarker(canvas, liPt.x * w, liPt.y * h, "L IND", calibrationTarget == "li", Color.parseColor("#FF9F1C"))
-            drawCalibrationMarker(canvas, riPt.x * w, riPt.y * h, "R IND", calibrationTarget == "ri", Color.parseColor("#FF9F1C"))
+            drawCalibrationMarker(canvas, lhX, lhY, "L HL", calibrationTarget == "lh", Color.WHITE)
+            drawCalibrationMarker(canvas, rhX, rhY, "R HL", calibrationTarget == "rh", Color.WHITE)
+            drawCalibrationMarker(canvas, liX, liY, "L IND", calibrationTarget == "li", Color.parseColor("#FF9F1C"))
+            drawCalibrationMarker(canvas, riX, riY, "R IND", calibrationTarget == "ri", Color.parseColor("#FF9F1C"))
         }
     }
 
-    private fun drawCustomPhotoCar(canvas: Canvas, bmp: Bitmap, w: Float, h: Float) {
-        val scale = minOf(w / bmp.width, h / bmp.height)
-        val dw = bmp.width * scale
-        val dh = bmp.height * scale
-        val left = (w - dw) / 2f
-        val top = (h - dh) / 2f
-        tmpRect.set(left, top, left + dw, top + dh)
-
-        // Floor reflection underneath custom photo
+    private fun drawCustomPhotoCar(canvas: Canvas, bmp: Bitmap, rect: RectF, w: Float, h: Float) {
+        // Subtle floor reflection underneath custom photo
         if (editConfig.floorReflection > 0.02f) {
             canvas.save()
-            val reflY = top + dh * 0.90f
+            val reflY = rect.top + rect.height() * 0.89f
             canvas.translate(0f, reflY * 2f)
-            canvas.scale(1f, -0.35f)
-            paint.alpha = (editConfig.floorReflection * 85).toInt().coerceIn(0, 120)
-            canvas.drawBitmap(bmp, null, tmpRect, paint)
+            canvas.scale(1f, -0.30f)
+            paint.alpha = (editConfig.floorReflection * 70).toInt().coerceIn(0, 100)
+            canvas.drawBitmap(bmp, null, rect, paint)
             paint.alpha = 255
             canvas.restore()
-            // Soft bottom fade over reflection
             paint.shader = LinearGradient(
                 0f, reflY, 0f, h,
-                intArrayOf(Color.TRANSPARENT, if (isNightSurface) Color.parseColor("#050608") else Color.parseColor("#EDF1F7")),
+                intArrayOf(Color.TRANSPARENT, if (isNightSurface) Color.parseColor("#0B1020") else Color.parseColor("#EDF2F9")),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawRect(0f, reflY, w, h, paint)
             paint.shader = null
         }
-        canvas.drawBitmap(bmp, null, tmpRect, paint)
+        canvas.drawBitmap(bmp, null, rect, paint)
     }
 
     /**
@@ -252,11 +271,11 @@ class CarStudioView @JvmOverloads constructor(
      * long realistic wheelbase, crisp SUV floating-roof greenhouse, muscular wheel-arch flares,
      * horizontal chrome grille slats (no trademarks), projector headlamps, LED DRLs, and editable plate.
      */
-    private fun drawBuiltInCar(canvas: Canvas, viewW: Float, viewH: Float) {
-        val boxW = minOf(viewW * 0.94f, viewH * 1.92f)
-        val boxH = boxW * 0.48f
-        val ox = (viewW - boxW) / 2f
-        val oy = (viewH - boxH) / 2f + viewH * 0.04f
+    private fun drawBuiltInCar(canvas: Canvas, bounds: RectF) {
+        val boxW = bounds.width()
+        val boxH = bounds.height()
+        val ox = bounds.left
+        val oy = bounds.top
 
         fun px(nx: Float) = ox + nx * boxW
         fun py(ny: Float) = oy + ny * boxH
@@ -459,7 +478,7 @@ class CarStudioView @JvmOverloads constructor(
         canvas.drawLine(px(0.695f), py(hoodY + 0.123f), px(0.865f), py(hoodY + 0.105f), linePaint)
         canvas.drawLine(px(0.702f), py(hoodY + 0.148f), px(0.855f), py(hoodY + 0.132f), linePaint)
 
-        // Lower bumper intake & accent chin splitter
+        // Lower bumper intake & subtle metallic chin splitter (no bright red stripe on navy)
         val lowerIntake = Path().apply {
             moveTo(px(0.69f), py(hoodY + 0.220f))
             lineTo(px(0.875f), py(hoodY + 0.198f))
@@ -467,9 +486,9 @@ class CarStudioView @JvmOverloads constructor(
             lineTo(px(0.68f), py(skirtY + 0.010f))
             close()
         }
-        paint.color = Color.parseColor("#080A0E")
+        paint.color = Color.parseColor("#080B14")
         canvas.drawPath(lowerIntake, paint)
-        linePaint.color = ColorUtils.setAlphaComponent(accentColor, 185)
+        linePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), 135)
         linePaint.strokeWidth = maxOf(1.8f, boxW * 0.0032f)
         canvas.drawLine(px(0.67f), py(skirtY + 0.022f), px(0.87f), py(skirtY + 0.003f), linePaint)
 
@@ -570,8 +589,8 @@ class CarStudioView @JvmOverloads constructor(
         tmpRect.set(cx - rRimX, cy - rRimY, cx + rRimX, cy + rRimY)
         canvas.drawOval(tmpRect, paint)
 
-        // Brake caliper subtly tinted by active theme!
-        paint.color = ColorUtils.setAlphaComponent(accentColor, 200)
+        // Subtle brake caliper
+        paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#94A3B8"), 190)
         val calX = cx - rRimX * 0.36f
         canvas.drawRoundRect(calX - rx * 0.1f, cy - ry * 0.25f, calX + rx * 0.1f, cy + ry * 0.25f, 4f, 4f, paint)
 
@@ -610,46 +629,67 @@ class CarStudioView @JvmOverloads constructor(
         canvas.drawCircle(cx, cy, rx * 0.14f, paint)
     }
 
-    private fun drawHeadlightBeam(
-        canvas: Canvas, x: Float, y: Float, w: Float, h: Float, intensity: Float, isNear: Boolean
-    ) {
-        val beamLen = w * (if (isNear) 0.42f else 0.30f)
-        val beamSpread = h * (if (isNear) 0.28f else 0.18f)
-        val alpha = (intensity * (if (isNear) 135 else 95)).toInt().coerceIn(0, 255)
-
-        // Volumetric forward light cone
-        tmpPath.reset()
-        tmpPath.moveTo(x, y)
-        tmpPath.lineTo(x + beamLen, y + beamSpread * 0.15f)
-        tmpPath.lineTo(x + beamLen * 0.85f, y + beamSpread * 1.15f)
-        tmpPath.close()
-
+    /**
+     * Soft elliptical light pool thrown across the studio floor in front of the bumper.
+     * Kept strictly inside the view width so zero vertical clip seam ever appears.
+     */
+    private fun drawGroundLightPool(canvas: Canvas, bounds: RectF, intensity: Float) {
+        val rx = minOf(bounds.width() * 0.22f, (width - bounds.left - bounds.width() * 0.56f).coerceAtLeast(40f))
+        val poolCx = (bounds.left + bounds.width() * 0.78f).coerceAtMost(width - rx - 4f)
+        val poolCy = bounds.top + bounds.height() * 0.81f
+        val ry = bounds.height() * 0.13f
+        val alpha = (intensity * 92).toInt().coerceIn(0, 255)
+        canvas.save()
+        canvas.rotate(-5f, poolCx, poolCy)
         paint.shader = RadialGradient(
-            x, y, beamLen,
+            poolCx, poolCy, rx,
             intArrayOf(
-                Color.argb(alpha, 235, 245, 255),
-                Color.argb(alpha / 3, 195, 220, 255),
+                Color.argb(alpha, 232, 242, 255),
+                Color.argb((alpha * 0.36f).toInt(), 180, 206, 255),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.46f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.scale(1f, ry / rx.coerceAtLeast(1f), poolCx, poolCy)
+        canvas.drawCircle(poolCx, poolCy, rx, paint)
+        paint.shader = null
+        canvas.restore()
+    }
+
+    /** Multi-layered soft radial headlamp bloom centered strictly on the lamp lens. */
+    private fun drawHeadlightBloom(
+        canvas: Canvas, x: Float, y: Float, refWidth: Float, intensity: Float, isNear: Boolean
+    ) {
+        val outerR = refWidth * (if (isNear) 0.115f else 0.088f)
+        val coreR = refWidth * (if (isNear) 0.032f else 0.024f)
+
+        // Wide soft atmospheric bloom
+        paint.shader = RadialGradient(
+            x, y, outerR,
+            intArrayOf(
+                Color.argb((intensity * (if (isNear) 170 else 135)).toInt(), 225, 238, 255),
+                Color.argb((intensity * (if (isNear) 68 else 48)).toInt(), 175, 208, 255),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.38f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(x, y, outerR, paint)
+        paint.shader = null
+
+        // Hot lens core glow
+        paint.shader = RadialGradient(
+            x, y, coreR,
+            intArrayOf(
+                Color.argb((intensity * 255).toInt(), 255, 255, 255),
+                Color.argb((intensity * 185).toInt(), 235, 244, 255),
                 Color.TRANSPARENT
             ),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawPath(tmpPath, paint)
-        paint.shader = null
-
-        // Crisp radial headlamp flare
-        val flareR = w * (if (isNear) 0.095f else 0.070f)
-        paint.shader = RadialGradient(
-            x, y, flareR,
-            intArrayOf(
-                Color.argb((intensity * 255).toInt(), 255, 255, 255),
-                Color.argb((intensity * 165).toInt(), 210, 232, 255),
-                Color.TRANSPARENT
-            ),
-            floatArrayOf(0f, 0.28f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(x, y, flareR, paint)
+        canvas.drawCircle(x, y, coreR, paint)
         paint.shader = null
     }
 
@@ -683,25 +723,37 @@ class CarStudioView @JvmOverloads constructor(
         paint.isFakeBoldText = false
     }
 
+    // Default glow points normalized directly inside built-in car bounds (matches headlamp vertices)
     private fun defaultLeftHeadlight(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.61f, 0.59f)
-        CarBodyStyle.FULL_SUV -> GlowPoint(0.61f, 0.54f)
-        else -> GlowPoint(0.61f, 0.56f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.630f, 0.609f)
+        CarBodyStyle.FULL_SUV -> GlowPoint(0.630f, 0.509f)
+        CarBodyStyle.HOT_HATCH -> GlowPoint(0.630f, 0.579f)
+        CarBodyStyle.COUPE_CROSSOVER -> GlowPoint(0.630f, 0.559f)
+        CarBodyStyle.COMPACT_SUV -> GlowPoint(0.630f, 0.529f)
     }
 
     private fun defaultRightHeadlight(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.87f, 0.59f)
-        else -> GlowPoint(0.87f, 0.535f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.896f, 0.599f)
+        CarBodyStyle.FULL_SUV -> GlowPoint(0.896f, 0.499f)
+        CarBodyStyle.HOT_HATCH -> GlowPoint(0.896f, 0.569f)
+        CarBodyStyle.COUPE_CROSSOVER -> GlowPoint(0.896f, 0.549f)
+        CarBodyStyle.COMPACT_SUV -> GlowPoint(0.896f, 0.519f)
     }
 
     private fun defaultLeftIndicator(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.58f, 0.61f)
-        else -> GlowPoint(0.58f, 0.59f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.625f, 0.655f)
+        CarBodyStyle.FULL_SUV -> GlowPoint(0.625f, 0.555f)
+        CarBodyStyle.HOT_HATCH -> GlowPoint(0.625f, 0.625f)
+        CarBodyStyle.COUPE_CROSSOVER -> GlowPoint(0.625f, 0.605f)
+        CarBodyStyle.COMPACT_SUV -> GlowPoint(0.625f, 0.575f)
     }
 
     private fun defaultRightIndicator(style: CarBodyStyle) = when (style) {
-        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.89f, 0.61f)
-        else -> GlowPoint(0.89f, 0.565f)
+        CarBodyStyle.SPORT_SEDAN -> GlowPoint(0.895f, 0.640f)
+        CarBodyStyle.FULL_SUV -> GlowPoint(0.895f, 0.540f)
+        CarBodyStyle.HOT_HATCH -> GlowPoint(0.895f, 0.610f)
+        CarBodyStyle.COUPE_CROSSOVER -> GlowPoint(0.895f, 0.590f)
+        CarBodyStyle.COMPACT_SUV -> GlowPoint(0.895f, 0.560f)
     }
 
     override fun onDetachedFromWindow() {

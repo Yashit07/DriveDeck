@@ -82,6 +82,23 @@ class AppRepository(
         pm.getPackageInfo(pkg, 0).versionName ?: "?"
     }.getOrNull()
 
+    /** Friendly app display name for Settings rows & labels (never shows raw package IDs). */
+    fun getFriendlyAppName(pkg: String?, fallback: String = "Not set"): String {
+        if (pkg.isNullOrBlank()) return fallback
+        runCatching {
+            val ai = pm.getApplicationInfo(pkg, 0)
+            val lbl = pm.getApplicationLabel(ai).toString()
+            if (lbl.isNotBlank()) return lbl
+        }
+        return when (pkg) {
+            PrefsStore.DEFAULT_CARLETTER_PKG -> "CarLetter"
+            PrefsStore.DEFAULT_BT_PKG -> "Phone"
+            PrefsStore.DEFAULT_BT_MUSIC_PKG -> "BT Music"
+            PrefsStore.STOCK_LAUNCHER_PKG -> "Stock Home"
+            else -> fallback
+        }
+    }
+
     fun getHomeApps(): List<Pair<String, String>> {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val resolved = runCatching { pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY) }
@@ -155,6 +172,16 @@ class AppRepository(
         return launchApp(pkg)
     }
 
+    fun openAndroidAuto(): String? {
+        val pkg = prefs.androidAutoPackage.ifBlank { PrefsStore.DEFAULT_CARLETTER_PKG }
+        return launchApp(pkg)
+    }
+
+    fun openMapCard(): String? {
+        val pkg = prefs.mapCardPackage.ifBlank { prefs.carPlayPackage.ifBlank { PrefsStore.DEFAULT_CARLETTER_PKG } }
+        return launchApp(pkg)
+    }
+
     fun openBluetoothPhone(): String? {
         val pkg = prefs.phoneBtPackage.ifBlank { PrefsStore.DEFAULT_BT_PKG }
         val act = prefs.phoneBtActivity
@@ -162,7 +189,7 @@ class AppRepository(
     }
 
     fun openNavigation(): String? {
-        val pkg = prefs.navPackage.ifBlank { prefs.carPlayPackage }
+        val pkg = prefs.navPackage.ifBlank { prefs.carPlayPackage.ifBlank { PrefsStore.DEFAULT_CARLETTER_PKG } }
         return launchApp(pkg)
     }
 }

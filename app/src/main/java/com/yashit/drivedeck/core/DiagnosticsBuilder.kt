@@ -253,7 +253,8 @@ object DiagnosticsBuilder {
                 "Current v${app.updates.currentInstalledVersion()} • Latest seen: ${app.updates.state.value.latestTagSeen ?: "none"} • ${app.updates.state.value.lastResultMessage} (${app.updates.formatLastChecked()})",
                 when {
                     app.updates.state.value.availableRelease != null -> DiagStatus.INFO
-                    app.updates.state.value.lastError != null -> DiagStatus.WARN
+                    app.updates.state.value.lastError != null ||
+                        app.updates.state.value.lastResultMessage.startsWith("Failed", ignoreCase = true) -> DiagStatus.WARN
                     else -> DiagStatus.OK
                 },
                 "Checks public https://api.github.com/repos/Yashit07/DriveDeck/releases/latest on launch and every 6 hours when online (no auth token).",

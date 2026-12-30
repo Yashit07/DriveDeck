@@ -108,14 +108,14 @@ object MediaFileProcessor {
         }
         canvas.drawBitmap(source, matrix, paint)
 
-        // Optional background darkening / studio vignette
+        // Optional background darkening / deep-navy studio vignette
         if (cfg.bgDarken > 0.01f) {
             val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val alpha = (cfg.bgDarken.coerceIn(0f, 1f) * 235).toInt()
+            val alpha = (cfg.bgDarken.coerceIn(0f, 1f) * 215).toInt()
             vignettePaint.shader = RadialGradient(
-                outW / 2f, outH * 0.56f, maxOf(outW, outH) * 0.56f,
-                intArrayOf(Color.TRANSPARENT, Color.argb((alpha * 0.25f).toInt(), 5, 6, 8), Color.argb(alpha, 5, 6, 8)),
-                floatArrayOf(0.32f, 0.70f, 1f),
+                outW / 2f, outH * 0.54f, maxOf(outW, outH) * 0.58f,
+                intArrayOf(Color.TRANSPARENT, Color.argb((alpha * 0.25f).toInt(), 11, 16, 32), Color.argb(alpha, 11, 16, 32)),
+                floatArrayOf(0.36f, 0.72f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawRect(0f, 0f, outW.toFloat(), outH.toFloat(), vignettePaint)

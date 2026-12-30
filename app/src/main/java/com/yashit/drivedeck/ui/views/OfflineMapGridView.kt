@@ -4,14 +4,15 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.graphics.ColorUtils
 
 /**
- * Sleek cockpit radar/road-grid canvas rendered beneath osmdroid or as the offline map card fallback.
- * Guarantees the map card is never blank even without internet or GPS permission.
+ * Crisp dark-navy street-grid fallback beneath osmdroid so the Map Card always matches
+ * the reference cockpit style — zero red/purple wash, soft blue location dot with glow halo.
  */
 class OfflineMapGridView @JvmOverloads constructor(
     context: Context,
@@ -19,7 +20,7 @@ class OfflineMapGridView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    var accentColor: Int = Color.parseColor("#E5252A")
+    var accentColor: Int = Color.parseColor("#3B82F6")
         set(v) { field = v; invalidate() }
     var isNightSurface: Boolean = true
         set(v) { field = v; invalidate() }
@@ -30,7 +31,6 @@ class OfflineMapGridView @JvmOverloads constructor(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val arrowPath = Path()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -38,52 +38,52 @@ class OfflineMapGridView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        canvas.drawColor(if (isNightSurface) Color.parseColor("#0A0E14") else Color.parseColor("#DCE4EF"))
+        // Deep navy map base
+        canvas.drawColor(if (isNightSurface) Color.parseColor("#1A233A") else Color.parseColor("#DCE4EF"))
 
-        // Subtle grid streets pattern
-        val grid = maxOf(28f, minOf(w, h) / 6.5f)
-        linePaint.color = if (isNightSurface) Color.parseColor("#182130") else Color.parseColor("#C2CDD9")
-        linePaint.strokeWidth = 1.2f
-        var x = 0f
+        // Subtle urban block grid
+        val step = maxOf(26f, minOf(w, h) / 7.5f)
+        linePaint.color = if (isNightSurface) Color.parseColor("#2A3656") else Color.parseColor("#C2CDD9")
+        linePaint.strokeWidth = 1.1f
+        var x = step * 0.5f
         while (x < w) {
             canvas.drawLine(x, 0f, x, h, linePaint)
-            x += grid
+            x += step
         }
-        var y = 0f
+        var y = step * 0.4f
         while (y < h) {
             canvas.drawLine(0f, y, w, y, linePaint)
-            y += grid
+            y += step
         }
 
-        // Stylized main road arteries
-        linePaint.color = if (isNightSurface) Color.parseColor("#243147") else Color.parseColor("#AAB8C9")
-        linePaint.strokeWidth = 3f
-        canvas.drawLine(0f, h * 0.78f, w, h * 0.22f, linePaint)
-        canvas.drawLine(w * 0.18f, 0f, w * 0.76f, h, linePaint)
+        // Angled avenue lines mimicking dark street tiles
+        linePaint.color = if (isNightSurface) Color.parseColor("#36456B") else Color.parseColor("#AAB8C9")
+        linePaint.strokeWidth = 2.6f
+        canvas.drawLine(0f, h * 0.80f, w, h * 0.16f, linePaint)
+        canvas.drawLine(w * 0.16f, 0f, w * 0.82f, h, linePaint)
+        linePaint.strokeWidth = 1.6f
+        canvas.drawLine(0f, h * 0.34f, w * 0.90f, h * 0.68f, linePaint)
 
-        val cx = w * 0.5f
-        val cy = h * 0.48f
+        // Glowing blue location dot with soft translucent halo (matches reference map card)
+        val cx = w * 0.52f
+        val cy = h * 0.54f
+        val dotBlue = if (isNightSurface) Color.parseColor("#60A5FA") else Color.parseColor("#2563EB")
+        paint.shader = RadialGradient(
+            cx, cy, 26f,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(dotBlue, if (hasGpsFix) 150 else 110),
+                ColorUtils.setAlphaComponent(dotBlue, 45),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, 26f, paint)
+        paint.shader = null
 
-        // Concentric radar distance rings
-        linePaint.color = ColorUtils.setAlphaComponent(accentColor, if (isNightSurface) 68 else 85)
-        linePaint.strokeWidth = 1.5f
-        canvas.drawCircle(cx, cy, minOf(w, h) * 0.20f, linePaint)
-        canvas.drawCircle(cx, cy, minOf(w, h) * 0.36f, linePaint)
-
-        // Current position + heading arrow
-        canvas.save()
-        canvas.rotate(headingDeg, cx, cy)
-        paint.color = ColorUtils.setAlphaComponent(accentColor, 48)
-        canvas.drawCircle(cx, cy, if (hasGpsFix) 28f else 20f, paint)
-
-        arrowPath.reset()
-        arrowPath.moveTo(cx, cy - 14f)
-        arrowPath.lineTo(cx + 11f, cy + 12f)
-        arrowPath.lineTo(cx, cy + 6f)
-        arrowPath.lineTo(cx - 11f, cy + 12f)
-        arrowPath.close()
-        paint.color = if (hasGpsFix) accentColor else ColorUtils.setAlphaComponent(accentColor, 175)
-        canvas.drawPath(arrowPath, paint)
-        canvas.restore()
+        paint.color = Color.WHITE
+        canvas.drawCircle(cx, cy, 7.5f, paint)
+        paint.color = dotBlue
+        canvas.drawCircle(cx, cy, 4.8f, paint)
     }
 }

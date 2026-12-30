@@ -20,8 +20,11 @@ data class ResolvedTheme(
     val themeId: ThemeId,
     val isNight: Boolean,
     val bg: Int,
+    val bgCenterGlow: Int,
+    val railBg: Int,
     val surface: Int,
     val surfaceElevated: Int,
+    val mapFooterBg: Int,
     val border: Int,
     val borderAccent: Int,
     val textPrimary: Int,
@@ -29,6 +32,7 @@ data class ResolvedTheme(
     val accent: Int,
     val accentGlow: Int,
     val accentSoft: Int,
+    val mediaRedAccent: Int,
     val ok: Int,
     val warn: Int,
     val danger: Int,
@@ -36,8 +40,8 @@ data class ResolvedTheme(
 )
 
 /**
- * Single source of truth for the 7 automotive colour themes (Racing Red default)
- * with crisp Night obsidian studio and high-contrast Day palettes.
+ * Single source of truth for colour themes (Deep Navy default matching the reference cockpit).
+ * Deep navy/slate surfaces with clean white text, soft blue values, and red ONLY as a tiny music accent.
  */
 object ThemeManager {
 
@@ -45,35 +49,34 @@ object ThemeManager {
         val isNight = when (prefs.dayNightMode) {
             DayNightMode.NIGHT -> true
             DayNightMode.DAY -> false
-            DayNightMode.AUTO_HEADLIGHT -> headlightsOn || true.let {
-                // Default studio dark aesthetic unless user explicitly sets Day or linked daylights are confirmed bright.
-                // When Auto(Headlights) is on and a real signal explicitly reports OFF during daytime, stay sleek dark-charcoal
-                // studio with lighter borders vs deep obsidian at night — or full Day only if user selects Always Day.
-                // Keeping true obsidian studio dark makes the black car photo blend cleanly in all cases!
-                true
-            }
+            DayNightMode.AUTO_HEADLIGHT -> true
         }
         return resolveFor(prefs.themeId, isNight, headlightsOn && prefs.dayNightMode == DayNightMode.AUTO_HEADLIGHT)
     }
 
     fun resolveFor(themeId: ThemeId, isNight: Boolean, nightDimBoost: Boolean = false): ResolvedTheme {
+        val isNavy = themeId == ThemeId.DEEP_NAVY
         val accent = themeId.accentColor
-        val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.55) Color.parseColor("#0B0D12") else Color.WHITE
+        val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.55) Color.parseColor("#0B1020") else Color.WHITE
         return if (isNight) {
             ResolvedTheme(
                 themeId = themeId,
                 isNight = true,
-                bg = if (nightDimBoost) Color.parseColor("#020305") else Color.parseColor("#050608"),
-                surface = if (nightDimBoost) Color.parseColor("#0A0D12") else Color.parseColor("#0E1117"),
-                surfaceElevated = Color.parseColor("#161C27"),
-                border = Color.parseColor("#232A38"),
-                borderAccent = ColorUtils.setAlphaComponent(accent, 145),
-                textPrimary = Color.parseColor("#F5F7FA"),
-                textSecondary = Color.parseColor("#9AA6B8"),
+                bg = if (nightDimBoost) Color.parseColor("#080C18") else Color.parseColor("#0B1020"),
+                bgCenterGlow = if (isNavy) Color.parseColor("#243054") else ColorUtils.blendARGB(Color.parseColor("#1D2744"), accent, 0.14f),
+                railBg = Color.parseColor("#D617203A"),
+                surface = if (nightDimBoost) Color.parseColor("#CC141C32") else Color.parseColor("#D818213B"),
+                surfaceElevated = Color.parseColor("#232E4D"),
+                mapFooterBg = Color.parseColor("#293458"),
+                border = Color.parseColor("#25FFFFFF"),
+                borderAccent = if (isNavy) Color.parseColor("#28FFFFFF") else ColorUtils.setAlphaComponent(accent, 110),
+                textPrimary = Color.parseColor("#FFFFFF"),
+                textSecondary = Color.parseColor("#9BA8C7"),
                 accent = accent,
                 accentGlow = themeId.accentGlowColor,
                 accentSoft = themeId.accentSoftDarkColor,
-                ok = Color.parseColor("#10B981"),
+                mediaRedAccent = Color.parseColor("#E83E59"),
+                ok = Color.parseColor("#34D399"),
                 warn = Color.parseColor("#F59E0B"),
                 danger = Color.parseColor("#EF4444"),
                 onAccent = onAccent
@@ -82,16 +85,20 @@ object ThemeManager {
             ResolvedTheme(
                 themeId = themeId,
                 isNight = false,
-                bg = Color.parseColor("#EDF1F7"),
+                bg = Color.parseColor("#EDF2F9"),
+                bgCenterGlow = Color.parseColor("#DCE6F5"),
+                railBg = Color.parseColor("#FFFFFF"),
                 surface = Color.parseColor("#FFFFFF"),
-                surfaceElevated = Color.parseColor("#E3E8F0"),
+                surfaceElevated = Color.parseColor("#E2E8F2"),
+                mapFooterBg = Color.parseColor("#DCE4F0"),
                 border = Color.parseColor("#CBD5E1"),
-                borderAccent = ColorUtils.setAlphaComponent(accent, 180),
+                borderAccent = ColorUtils.setAlphaComponent(accent, 130),
                 textPrimary = Color.parseColor("#0F172A"),
                 textSecondary = Color.parseColor("#475569"),
                 accent = accent,
                 accentGlow = themeId.accentGlowColor,
-                accentSoft = themeId.accentSoftLightColor,
+                accentSoft = themeId.accentSoftLightHex.let { Color.parseColor(it) },
+                mediaRedAccent = Color.parseColor("#E83E59"),
                 ok = Color.parseColor("#059669"),
                 warn = Color.parseColor("#D97706"),
                 danger = Color.parseColor("#DC2626"),
@@ -125,17 +132,19 @@ object ThemeManager {
         val radii = FloatArray(8) { radiusPx }
         val mask = ShapeDrawable(RoundRectShape(radii, null, null))
         return RippleDrawable(
-            ColorStateList.valueOf(ColorUtils.setAlphaComponent(rippleColor, 72)),
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(rippleColor, 58)),
             content,
             mask
         )
     }
 
-    fun styleSeekBar(bar: SeekBar, theme: ResolvedTheme) {
-        val tint = ColorStateList.valueOf(theme.accent)
-        bar.progressTintList = tint
-        bar.thumbTintList = tint
-        bar.progressBackgroundTintList = ColorStateList.valueOf(theme.border)
+    /** Clean white/soft-blue SeekBar matching the reference — never red! */
+    fun styleSeekBar(bar: SeekBar, theme: ResolvedTheme, cleanWhite: Boolean = false) {
+        val trackActive = if (cleanWhite && theme.isNight) Color.WHITE else theme.accent
+        val trackInactive = if (theme.isNight) Color.parseColor("#4DFFFFFF") else theme.border
+        bar.progressTintList = ColorStateList.valueOf(trackActive)
+        bar.thumbTintList = ColorStateList.valueOf(trackActive)
+        bar.progressBackgroundTintList = ColorStateList.valueOf(trackInactive)
     }
 
     fun styleIcon(iv: ImageView, color: Int) {
@@ -143,50 +152,34 @@ object ThemeManager {
     }
 
     fun styleChip(tv: TextView, selected: Boolean, theme: ResolvedTheme, radiusPx: Float = 24f) {
-        val fill = if (selected) theme.accent else theme.surfaceElevated
-        val stroke = if (selected) theme.accentGlow else theme.border
-        val fg = if (selected) theme.onAccent else theme.textPrimary
-        tv.background = rippleButton(fill, theme.accentGlow, stroke, 2, radiusPx)
+        val fill = if (selected) ColorUtils.setAlphaComponent(theme.accent, if (theme.isNight) 44 else 235) else theme.surfaceElevated
+        val stroke = if (selected) theme.accent else theme.border
+        val fg = if (selected) (if (theme.isNight) theme.accentGlow else theme.onAccent) else theme.textPrimary
+        tv.background = rippleButton(fill, theme.accentGlow, stroke, 1, radiusPx)
         tv.setTextColor(fg)
     }
 
     /**
-     * Generates a hardware-accelerated ColorMatrixColorFilter that converts standard
-     * light OpenStreetMap tiles into a sleek desaturated charcoal-obsidian (or clean day)
-     * cockpit map gently tinted with the active theme accent.
+     * Converts standard light OpenStreetMap tiles into a crisp deep-navy dark map
+     * matching the reference card — zero red or purple wash.
      */
     fun createMapTileFilter(theme: ResolvedTheme): ColorMatrixColorFilter {
-        val rA = Color.red(theme.accent) / 255f
-        val gA = Color.green(theme.accent) / 255f
-        val bA = Color.blue(theme.accent) / 255f
-
         val result = ColorMatrix()
         if (theme.isNight) {
-            // 1. Desaturate almost completely so yellow/pink/green map areas become sleek neutral slate
-            val sat = ColorMatrix().apply { setSaturation(0.18f) }
-            // 2. Invert luminance smoothly into obsidian dark mode with subtle active-theme warmth/coolness
-            val invert = ColorMatrix(
+            val sat = ColorMatrix().apply { setSaturation(0.08f) }
+            val invertToNavy = ColorMatrix(
                 floatArrayOf(
-                    -0.84f, 0f, 0f, 0f, 212f + rA * 18f,
-                    0f, -0.84f, 0f, 0f, 212f + gA * 14f,
-                    0f, 0f, -0.84f, 0f, 216f + bA * 18f,
+                    -0.78f, 0f, 0f, 0f, 206f,
+                    0f, -0.76f, 0f, 0f, 212f,
+                    0f, 0f, -0.66f, 0f, 224f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
             result.postConcat(sat)
-            result.postConcat(invert)
+            result.postConcat(invertToNavy)
         } else {
             val sat = ColorMatrix().apply { setSaturation(0.45f) }
-            val tint = ColorMatrix(
-                floatArrayOf(
-                    0.96f, 0f, 0f, 0f, rA * 8f,
-                    0f, 0.96f, 0f, 0f, gA * 6f,
-                    0f, 0f, 0.98f, 0f, bA * 8f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
             result.postConcat(sat)
-            result.postConcat(tint)
         }
         return ColorMatrixColorFilter(result)
     }

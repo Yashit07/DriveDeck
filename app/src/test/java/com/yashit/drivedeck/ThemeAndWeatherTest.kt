@@ -9,11 +9,12 @@ import org.junit.Test
 class ThemeAndWeatherTest {
 
     @Test
-    fun sevenThemesPresentAndRacingRedIsFirst() {
+    fun eightThemesPresentAndDeepNavyIsFirst() {
         val all = ThemeId.values()
-        assertEquals(7, all.size)
-        assertEquals(ThemeId.RACING_RED, all.first())
+        assertEquals(8, all.size)
+        assertEquals(ThemeId.DEEP_NAVY, all.first())
         val labels = all.map { it.label }.toSet()
+        assertTrue(labels.contains("Deep Navy"))
         assertTrue(labels.contains("Racing Red"))
         assertTrue(labels.contains("Ice Blue"))
         assertTrue(labels.contains("Amber"))

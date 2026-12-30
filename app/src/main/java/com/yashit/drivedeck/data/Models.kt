@@ -10,6 +10,7 @@ enum class ThemeId(
     val accentSoftLightHex: String,
     val mapTintMatrixHue: Float // subtle tint factor reference
 ) {
+    DEEP_NAVY("Deep Navy", "#7BA8FF", "#93C5FD", "#232F52", "#E0ECFF", 220f),
     RACING_RED("Racing Red", "#E5252A", "#FF4B50", "#2A1215", "#FDE8E8", 0f),
     ICE_BLUE("Ice Blue", "#24B6FF", "#6ED2FF", "#0E2230", "#E0F2FE", 200f),
     AMBER("Amber", "#FF9F1C", "#FFC466", "#2B2010", "#FEF3C7", 36f),
@@ -107,7 +108,6 @@ enum class DockActionType {
     BUILTIN_APPS,
     BUILTIN_SETTINGS,
     BUILTIN_BRIGHTNESS,
-    BUILTIN_SPORT,
     BUILTIN_ENGINE,
     BUILTIN_DIAG,
     BUILTIN_HOME_CHOOSER,

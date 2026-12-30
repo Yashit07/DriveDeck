@@ -220,12 +220,12 @@ class PrefsStore(private val context: Context) {
     // Theme, Display, Clock, Animations
     var themeId: ThemeId
         get() = runCatching { ThemeId.valueOf(sp.getString("theme_id", "") ?: "") }
-            .getOrDefault(ThemeId.RACING_RED)
+            .getOrDefault(ThemeId.DEEP_NAVY)
         set(v) = sp.edit().putString("theme_id", v.name).apply()
 
     var dayNightMode: DayNightMode
         get() = runCatching { DayNightMode.valueOf(sp.getString("day_night_mode", "") ?: "") }
-            .getOrDefault(DayNightMode.AUTO_HEADLIGHT)
+            .getOrDefault(DayNightMode.NIGHT)
         set(v) = sp.edit().putString("day_night_mode", v.name).apply()
 
     var animationLevel: AnimationLevel
@@ -279,6 +279,25 @@ class PrefsStore(private val context: Context) {
     var navPackage: String
         get() = sp.getString("nav_package", DEFAULT_CARLETTER_PKG) ?: DEFAULT_CARLETTER_PKG
         set(v) = sp.edit().putString("nav_package", v.trim()).apply()
+
+    var musicDockPackage: String
+        get() = sp.getString("music_dock_package", DEFAULT_BT_MUSIC_PKG) ?: DEFAULT_BT_MUSIC_PKG
+        set(v) = sp.edit().putString("music_dock_package", v.trim()).apply()
+
+    var mapCardPackage: String
+        get() = sp.getString("map_card_package", DEFAULT_CARLETTER_PKG) ?: DEFAULT_CARLETTER_PKG
+        set(v) = sp.edit().putString("map_card_package", v.trim()).apply()
+
+    var musicCardPackage: String
+        get() = sp.getString("music_card_package", "") ?: ""
+        set(v) = sp.edit().putString("music_card_package", v.trim()).apply()
+
+    fun getPillPackage(index: Int): String =
+        sp.getString("pill_pkg_$index", "") ?: ""
+
+    fun setPillPackage(index: Int, pkg: String) {
+        sp.edit().putString("pill_pkg_$index", pkg.trim()).apply()
+    }
 
     var musicSourcePreference: String
         get() = sp.getString("music_source_pref", "") ?: ""
@@ -351,7 +370,9 @@ class PrefsStore(private val context: Context) {
                 val list = mutableListOf<DockSlot>()
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val action = runCatching { DockActionType.valueOf(o.getString("action")) }
+                    val actionStr = o.getString("action")
+                    if (actionStr == "BUILTIN_SPORT") continue
+                    val action = runCatching { DockActionType.valueOf(actionStr) }
                         .getOrDefault(DockActionType.BUILTIN_APPS)
                     list.add(
                         DockSlot(
@@ -582,6 +603,10 @@ class PrefsStore(private val context: Context) {
             .remove("drawer_favourites")
             .remove("drawer_hidden")
             .remove("drawer_large_icons")
+            .remove("pill_pkg_0")
+            .remove("pill_pkg_1")
+            .remove("pill_pkg_2")
+            .remove("pill_pkg_3")
             .apply()
     }
 
@@ -698,6 +723,7 @@ class PrefsStore(private val context: Context) {
         const val DEFAULT_CARLETTER_PKG = "com.carletter.car"
         const val DEFAULT_BT_PKG = "com.imotor.contacts"
         const val DEFAULT_BT_ACTIVITY = "com.imotor.contacts/.ui.MainActivity"
+        const val DEFAULT_BT_MUSIC_PKG = "com.imotor.music"
         const val STOCK_LAUNCHER_PKG = "com.android.launcher3"
         const val STOCK_SETTINGS_PKG = "com.android.settings"
 
@@ -713,13 +739,11 @@ class PrefsStore(private val context: Context) {
         )
 
         fun defaultDockSlots(): List<DockSlot> = listOf(
-            DockSlot("nav", "Nav", "ic_nav", DockActionType.BUILTIN_NAV),
-            DockSlot("music", "Music", "ic_music", DockActionType.BUILTIN_MUSIC),
-            DockSlot("phone", "Phone", "ic_phone", DockActionType.BUILTIN_PHONE),
+            DockSlot("nav", "Navigation", "ic_compass", DockActionType.BUILTIN_NAV, DEFAULT_CARLETTER_PKG),
+            DockSlot("music", "Music", "ic_music", DockActionType.BUILTIN_MUSIC, DEFAULT_BT_MUSIC_PKG),
+            DockSlot("phone", "Phone", "ic_phone", DockActionType.BUILTIN_PHONE, DEFAULT_BT_PKG, DEFAULT_BT_ACTIVITY),
             DockSlot("apps", "Apps", "ic_apps", DockActionType.BUILTIN_APPS),
-            DockSlot("engine", "OBD", "ic_engine", DockActionType.BUILTIN_ENGINE),
-            DockSlot("settings", "Set", "ic_settings", DockActionType.BUILTIN_SETTINGS),
-            DockSlot("bright", "Dim", "ic_brightness", DockActionType.BUILTIN_BRIGHTNESS)
+            DockSlot("settings", "Settings", "ic_settings", DockActionType.BUILTIN_SETTINGS)
         )
     }
 }
